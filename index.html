@@ -341,6 +341,14 @@ dialog{border-radius:20px}
 .bkcard{border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:10px;align-content:start;background:var(--surface)}
 .bkcard h3{font-size:15.5px}
 .bkcard p{margin:0;font-size:13.5px;color:var(--ink-2)}
+
+.bulkbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 14px;border-radius:14px;margin-bottom:12px;background:linear-gradient(135deg,color-mix(in srgb,#2563eb 10%,var(--surface)),color-mix(in srgb,#10b981 9%,var(--surface)));border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line))}
+.bulkbar input,.bulkbar select{border:1px solid var(--line-strong);background:var(--surface);border-radius:8px;padding:6px 9px;font-size:13.5px}
+.bulkbar b{font-family:var(--f-display)}
+.due{display:grid;gap:2px;font-size:13px;line-height:1.35}
+.due small{color:var(--muted);font-size:11.5px}
+.plan{font-size:12.5px;color:var(--ink-2);line-height:1.4;max-width:220px}
+.edsec{grid-column:1/-1;margin-top:6px;padding-top:12px;border-top:1px dashed var(--line-strong);font-family:var(--f-display);font-weight:700;font-size:14.5px;color:var(--accent)}
 </style>
 </head>
 <body>
@@ -470,6 +478,8 @@ dialog{border-radius:20px}
         <th class="sortable r" data-k="pending">รอสอบเทียบ<span class="arr"></span></th>
         <th class="sortable" data-k="pct">ร้อยละผ่าน<span class="arr"></span></th>
         <th class="sortable" data-k="open">การแก้ไข<span class="arr"></span></th>
+        <th class="sortable r" data-k="broken">ชำรุด / รอจำหน่าย<span class="arr"></span></th>
+        <th class="sortable r" data-k="overdue">เลยกำหนดสอบเทียบ<span class="arr"></span></th>
         <th>สถานะ</th>
       </tr></thead><tbody></tbody></table></div>
     </div>
@@ -487,6 +497,8 @@ dialog{border-radius:20px}
         </div>
       </div>
       <div class="facstats" id="invStats"></div>
+      <div class="facstats" id="invStats2"></div>
+      <div class="filters" data-roles="admin" style="margin:14px 0 0"><span class="hint">วันที่สอบเทียบรอบล่าสุดของจังหวัด (ใช้ประมาณกำหนดครั้งต่อไปของเครื่องที่ยังไม่ระบุวันที่)</span><input type="date" id="roundDateIn" aria-label="วันที่รอบสอบเทียบล่าสุด" style="flex:0 0 auto"><button class="btn sm" id="roundDateSave" type="button">บันทึก</button></div>
       <div id="storeNote" class="syncnote" style="margin-top:14px">กำลังเตรียมที่เก็บข้อมูล…</div>
     </div>
 
@@ -502,8 +514,19 @@ dialog{border-radius:20px}
         <input type="search" id="invSearch" placeholder="ค้นหาประเภท / รหัส / ยี่ห้อ / เลขครุภัณฑ์" aria-label="ค้นหาเครื่องมือ">
         <select id="invSt" aria-label="ผลสอบเทียบ"><option value="">ทุกผล</option><option value="0">ผ่าน</option><option value="1">ไม่ผ่าน</option><option value="2">ชำรุด</option><option value="3">รอสอบเทียบ</option></select>
         <select id="invSrc" aria-label="ที่มาข้อมูล"><option value="">ทุกที่มา</option><option value="base">ข้อมูลผู้รับจ้าง</option><option value="edited">แก้ไขแล้ว</option><option value="new">เพิ่มใหม่</option></select>
+        <select id="invUse" aria-label="สถานะการใช้งาน"><option value="">ทุกสถานะการใช้งาน</option><option value="good">ใช้งานได้ดี</option><option value="broken">ชำรุด</option><option value="dispose">รอจำหน่าย</option></select>
+        <select id="invDue" aria-label="กำหนดสอบเทียบ"><option value="">ทุกกำหนดสอบเทียบ</option><option value="over">เลยกำหนดแล้ว</option><option value="soon">ครบกำหนดใน 60 วัน</option><option value="ok">ยังไม่ถึงกำหนด</option><option value="none">ยังไม่มีข้อมูล</option></select>
       </div>
-      <div class="tbl-wrap"><table id="invTable"><thead><tr><th>รหัสเครื่อง</th><th>ประเภท</th><th>ยี่ห้อ / รุ่น / S/N</th><th>เลขครุภัณฑ์</th><th>ได้มา / แหล่งงบ</th><th>ผล</th><th>ที่มา</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div class="bulkbar" id="bulkBar" hidden>
+        <b id="bulkN">เลือก 0 รายการ</b>
+        <span class="hint">วันที่สอบเทียบล่าสุด</span><input type="date" id="bulkDate" aria-label="วันที่สอบเทียบล่าสุด">
+        <span class="hint">รอบ</span><select id="bulkInt" aria-label="รอบสอบเทียบ"><option value="12">ทุก 12 เดือน</option><option value="6">ทุก 6 เดือน</option><option value="24">ทุก 24 เดือน</option></select>
+        <button class="btn sm primary" id="bulkDateGo" type="button">ตั้งวันที่ให้ที่เลือก</button>
+        <span class="hint" style="margin-left:6px">สถานะใช้งาน</span><select id="bulkUse" aria-label="สถานะใช้งาน"><option value="good">ใช้งานได้ดี</option><option value="broken">ชำรุด</option><option value="dispose">รอจำหน่าย</option></select>
+        <button class="btn sm" id="bulkUseGo" type="button">ตั้งสถานะให้ที่เลือก</button>
+        <button class="btn sm" id="bulkClear" type="button">ยกเลิกการเลือก</button>
+      </div>
+      <div class="tbl-wrap"><table id="invTable"><thead><tr><th><input type="checkbox" class="rowsel" id="invAll" aria-label="เลือกทั้งหมด"></th><th>รหัสเครื่อง</th><th>ประเภท</th><th>ยี่ห้อ / รุ่น / S/N</th><th>เลขครุภัณฑ์</th><th>ผลสอบเทียบ</th><th>สถานะใช้งาน</th><th>แผนจัดการ</th><th>ครบกำหนดสอบเทียบ</th><th>ที่มา</th><th></th></tr></thead><tbody></tbody></table></div>
     </div>
 
     <div class="panel">
@@ -779,6 +802,16 @@ dialog{border-radius:20px}
         <div class="fld"><label for="edSt">ผลการสอบเทียบล่าสุด</label><select id="edSt"><option value="0">ผ่าน (PASS)</option><option value="1">ไม่ผ่าน (OUT OF RANGE)</option><option value="2">ชำรุด (DEFECTIVE)</option><option value="3">รอสอบเทียบ</option></select></div>
         <div class="fld full"><label for="edRemark">ปัญหาที่พบ (กรณีไม่ผ่าน/ชำรุด)</label><input id="edRemark"></div>
         <div class="fld full"><label for="edNote">หมายเหตุ</label><textarea id="edNote" rows="2"></textarea></div>
+        <div class="edsec">สถานะการใช้งานและแผนจัดการ</div>
+        <div class="fld"><label for="edUse">สถานะการใช้งานปัจจุบัน</label><select id="edUse"><option value="good">ใช้งานได้ดี</option><option value="broken">ชำรุด</option><option value="dispose">รอจำหน่าย</option></select></div>
+        <div class="fld"><label for="edPlan">แผนการจัดการเครื่องมือ</label><select id="edPlan"><option value="">— ไม่มี / ใช้งานปกติ —</option><option>ส่งซ่อม</option><option>ใช้เครื่องสำรอง</option><option>ยืมจากหน่วยอื่น</option><option>จัดซื้อใหม่ทดแทน</option><option>แทงจำหน่าย</option><option>อื่น ๆ</option></select></div>
+        <div class="fld"><label for="edPlanFrom">ส่งซ่อมที่ / ยืมจาก / รายละเอียด</label><input id="edPlanFrom" placeholder="เช่น ยืมจาก รพ.สต.บ้าน… หรือ ส่งซ่อมบริษัท…"></div>
+        <div class="fld"><label for="edBuyYear">มีแผนซื้อใหม่ ปีงบประมาณ</label><input id="edBuyYear" type="number" min="2569" max="2600" placeholder="เช่น 2571" inputmode="numeric"></div>
+        <div class="edsec">รอบสอบเทียบ (Due date)</div>
+        <div class="fld"><label for="edLastCal">วันที่สอบเทียบล่าสุด</label><input id="edLastCal" type="date"></div>
+        <div class="fld"><label for="edCalInt">รอบการสอบเทียบ</label><select id="edCalInt"><option value="12">ทุก 12 เดือน</option><option value="6">ทุก 6 เดือน</option><option value="24">ทุก 24 เดือน</option></select></div>
+        <div class="fld"><label for="edDue">ครบกำหนดสอบเทียบครั้งต่อไป</label><input id="edDue" type="date"></div>
+        <div class="fld"><label>&nbsp;</label><div class="hint" id="edDueHint">ระบบคำนวณจากวันที่ล่าสุด + รอบ แก้วันที่เองได้</div></div>
       </div>
       <div class="formfoot"><div><button type="button" class="btn danger" id="edDel">นำออกจากระบบ…</button></div><div class="actions"><button type="button" class="btn" id="edCancel">ยกเลิก</button><button type="submit" class="btn primary">บันทึก</button></div></div>
     </div>
@@ -963,7 +996,33 @@ function resolveType(typeByName,name){
   if(!t){ t={name:canon,cat:m?m[1]:'อื่น ๆ (เพิ่มใหม่)',risk:m?m[2]:'กลาง'}; typeByName.set(canon,t); }
   return t;
 }
-function mkItem(fac,t,o){ return {id:o.id,t,f:fac,st:+o.st||0,brand:o.brand||'',model:o.model||'',sn:o.sn||'',cert:o.cert||'',remark:o.remark||'',assetNo:o.assetNo||'',acquired:o.acquired||'',budget:o.budget||'',note:o.note||'',src:o.src||'base',removed:o.removed||null}; }
+function mkItem(fac,t,o){ return {id:o.id,t,f:fac,st:+o.st||0,brand:o.brand||'',model:o.model||'',sn:o.sn||'',cert:o.cert||'',remark:o.remark||'',assetNo:o.assetNo||'',acquired:o.acquired||'',budget:o.budget||'',note:o.note||'',src:o.src||'base',removed:o.removed||null,use:o.use||'',planAct:o.planAct||'',planFrom:o.planFrom||'',buyYear:o.buyYear||'',lastCal:o.lastCal||'',calInt:+o.calInt||12,dueOverride:o.dueOverride||''}; }
+const USE={good:['ใช้งานได้ดี','good'],broken:['ชำรุด','serious'],dispose:['รอจำหน่าย','neutral']};
+const useOf=it=>it.use||(it.st===2?'broken':'good');
+const isoAddMonths=(iso,m)=>{ const d=new Date(iso+'T00:00:00'); const day=d.getDate(); d.setMonth(d.getMonth()+m); if(d.getDate()!==day) d.setDate(0); return d.toISOString().slice(0,10); };
+const thD=iso=>iso?new Date(iso+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}):'';
+function lastCalOf(it){
+  if(it.lastCal) return {iso:it.lastCal,est:false};
+  let y=0; try{ Object.values(certsOf(it)||{}).forEach(c=>{ if(c&&+c.year>y) y=+c.year; }); }catch(e){}
+  const m=/^(\d{2})PAO/.exec(it.cert||''); if(m) y=Math.max(y,2000+ +m[1]+543);
+  const rd=(typeof cfg==='function'&&cfg().roundDate)||'';
+  if(rd&&it.st!==3&&(!y||+rd.slice(0,4)+543>=y)) return {iso:rd,est:true};
+  if(y&&it.st!==3) return {iso:`${y-543}-04-30`,est:true};
+  return null;
+}
+function dueInfo(it){
+  if(useOf(it)==='dispose') return {state:'na'};
+  const lc=lastCalOf(it); const due=it.dueOverride||(lc?isoAddMonths(lc.iso,it.calInt||12):'');
+  if(!due) return {state:'none',lc};
+  const days=Math.round((new Date(due+'T00:00:00')-new Date(new Date().toISOString().slice(0,10)+'T00:00:00'))/864e5);
+  return {state:days<0?'over':days<=60?'soon':'ok',due,days,lc,est:!it.dueOverride&&lc&&lc.est};
+}
+function dueCell(it){ const d=dueInfo(it);
+  if(d.state==='na') return '<span class="hint">ไม่ต้องสอบเทียบ (รอจำหน่าย)</span>';
+  if(d.state==='none') return '<span class="hint">ยังไม่มีข้อมูล</span>';
+  const chip=d.state==='over'?`<span class="chip crit">เลยกำหนด ${-d.days} วัน</span>`:d.state==='soon'?`<span class="chip warn">อีก ${d.days} วัน</span>`:'<span class="chip good">ยังไม่ถึงกำหนด</span>';
+  return `<div class="due"><span>${thD(d.due)}${d.est?' <small>(ประมาณ)</small>':''}</span>${chip}</div>`; }
+function planText(it){ const a=[]; if(it.planAct) a.push(it.planAct+(it.planFrom?` · ${it.planFrom}`:'')); else if(it.planFrom) a.push(it.planFrom); if(it.buyYear) a.push(`แผนซื้อใหม่ ปีงบ ${it.buyYear}`); return a.join('<br>'); }
 function buildMain(){
   const typeByName=new Map(BASE_TYPES.map(t=>[t.name,{...t}]));
   const facs=BASE_FACS.map((f,i)=>({...f,i}));
@@ -1078,7 +1137,7 @@ function renderOverview(){
 
 /* ---------- facilities ---------- */
 let facSort={k:'fail',d:-1}, facFilter='all';
-function facRows(){ return S.byFac.map(f=>({f,name:f.key.name,zone:f.key.zone,amphoe:ampOf(f.key),total:f.total,fail:f.fail,pending:f.pending,pct:f.pct,open:f.items.filter(it=>(it.st===1||it.st===2)&&!CAPAK[capaOf(it.id).status]?.closed).length})); }
+function facRows(){ return S.byFac.map(f=>({f,name:f.key.name,zone:f.key.zone,amphoe:ampOf(f.key),total:f.total,fail:f.fail,pending:f.pending,pct:f.pct,open:f.items.filter(it=>(it.st===1||it.st===2)&&!CAPAK[capaOf(it.id).status]?.closed).length,broken:f.items.filter(it=>useOf(it)!=='good').length,overdue:f.items.filter(it=>dueInfo(it).state==='over').length})); }
 function renderFacilities(){
   const q=$('#facSearch').value.trim(), z=$('#facZone').value;
   let rows=facRows().filter(r=>(!q||r.name.includes(q))&&(!z||r.amphoe===z)&&(facFilter==='all'||(facFilter==='issue'?r.fail>0:(r.fail===0&&r.total>0))));
@@ -1088,7 +1147,7 @@ function renderFacilities(){
     const col=r.fail===0?'var(--good)':r.pct>=TARGETS.pass?'var(--warn)':'var(--crit)';
     const st=r.total===0?'<span class="chip info">ยังไม่มีทะเบียน</span>':r.fail===0?(r.pending?'<span class="chip info">รอสอบเทียบ</span>':'<span class="chip good">ผ่านทุกเครื่อง</span>'):r.open===0?'<span class="chip good">แก้ไขครบแล้ว</span>':r.pct<TARGETS.pass?'<span class="chip crit">ต่ำกว่าเป้า</span>':'<span class="chip warn">ต้องแก้ไข</span>';
     const op=r.fail?(r.open?`ค้าง ${r.open} / ${r.fail}`:'ปิดครบ'):'—';
-    return `<tr class="click" data-fk="${r.f.key.key}" tabindex="0"><td>${esc(r.name)}${r.f.key.isNew?' <span class="chip new plain">รับโอนใหม่</span>':''}</td><td>${esc(r.amphoe)}${r.f.key.tambon?` <span class="hint">ต.${esc(r.f.key.tambon)}</span>`:''}</td><td class="r num">${r.total}</td><td class="r num">${r.fail?`<b>${r.fail}</b>`:'<span class="hint">0</span>'}</td><td class="r num">${r.pending||'<span class="hint">0</span>'}</td><td class="num"><span class="minibar"><i style="width:${r.pct}%;background:${col}"></i></span>${r.pct.toFixed(1)}%</td><td class="num">${op}</td><td>${st}</td></tr>`;}).join('');
+    return `<tr class="click" data-fk="${r.f.key.key}" tabindex="0"><td>${esc(r.name)}${r.f.key.isNew?' <span class="chip new plain">รับโอนใหม่</span>':''}</td><td>${esc(r.amphoe)}${r.f.key.tambon?` <span class="hint">ต.${esc(r.f.key.tambon)}</span>`:''}</td><td class="r num">${r.total}</td><td class="r num">${r.fail?`<b>${r.fail}</b>`:'<span class="hint">0</span>'}</td><td class="r num">${r.pending||'<span class="hint">0</span>'}</td><td class="num"><span class="minibar"><i style="width:${r.pct}%;background:${col}"></i></span>${r.pct.toFixed(1)}%</td><td class="num">${op}</td><td class="r num">${r.broken?`<b>${r.broken}</b>`:'<span class="hint">0</span>'}</td><td class="r num">${r.overdue?`<span class="chip crit plain">${r.overdue}</span>`:'<span class="hint">0</span>'}</td><td>${st}</td></tr>`;}).join('');
   $$('#facTable th.sortable').forEach(th=>th.querySelector('.arr').textContent=th.dataset.k===k?(d>0?'▲':'▼'):'');
 }
 $('#facTable tbody').addEventListener('click',e=>{const tr=e.target.closest('tr[data-fk]'); if(tr) openFac(tr.dataset.fk);});
@@ -1129,16 +1188,31 @@ function renderInventory(){
   $('#invTitle').textContent=`รายการเครื่องมือ · ${fac.name}`;
   const nNew=fs.items.filter(i=>i.src==='new').length, nEd=fs.items.filter(i=>i.src==='edited').length;
   $('#invStats').innerHTML=`<span class="chip neutral plain">${fac.amphoe?`ต.${esc(fac.tambon)} อ.${esc(fac.amphoe)} · รหัส ${esc(fac.code)}`:'รับโอนใหม่'}</span><span class="chip info plain">ทั้งหมด ${fs.total} เครื่อง</span><span class="chip good">ผ่าน ${fs.pass}</span><span class="chip crit">ไม่ผ่าน ${fs.oor}</span><span class="chip serious">ชำรุด ${fs.def}</span><span class="chip info">รอสอบเทียบ ${fs.pending}</span>${nEd?`<span class="chip warn plain">แก้ไขแล้ว ${nEd}</span>`:''}${nNew?`<span class="chip new plain">เพิ่มใหม่ ${nNew}</span>`:''}`;
-  const q=$('#invSearch').value.trim().toLowerCase(), st=$('#invSt').value, src=$('#invSrc').value;
-  const rows=fs.items.filter(it=>(st===''||String(it.st)===st)&&(!src||it.src===src)&&(!q||[it.id,it.t.name,it.brand,it.model,it.sn,it.assetNo].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.t.name.localeCompare(b.t.name,'th')||a.id.localeCompare(b.id));
+  const q=$('#invSearch').value.trim().toLowerCase(), st=$('#invSt').value, src=$('#invSrc').value, uf=$('#invUse').value, df=$('#invDue').value;
+  const cnt={good:0,broken:0,dispose:0,over:0,soon:0,none:0}; fs.items.forEach(it=>{ cnt[useOf(it)]++; const s=dueInfo(it).state; if(cnt[s]!=null) cnt[s]++; });
+  $('#invStats2').innerHTML=`<span class="chip good">ใช้งานได้ดี ${cnt.good}</span><span class="chip serious">ชำรุด ${cnt.broken}</span><span class="chip neutral">รอจำหน่าย ${cnt.dispose}</span><span class="chip crit plain">เลยกำหนดสอบเทียบ ${cnt.over}</span><span class="chip warn plain">ครบกำหนดใน 60 วัน ${cnt.soon}</span>${cnt.none?`<span class="chip neutral plain">ไม่มีข้อมูลรอบสอบเทียบ ${cnt.none}</span>`:''}`;
+  if(isAdmin()&&document.activeElement!==$('#roundDateIn')) $('#roundDateIn').value=cfg().roundDate||'';
+  const rows=fs.items.filter(it=>(st===''||String(it.st)===st)&&(!src||it.src===src)&&(!uf||useOf(it)===uf)&&(!df||dueInfo(it).state===df)&&(!q||[it.id,it.t.name,it.brand,it.model,it.sn,it.assetNo].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.t.name.localeCompare(b.t.name,'th')||a.id.localeCompare(b.id));
   $('#invCount').textContent=`${rows.length} รายการ`;
   const can=editable();
   $('#invTable tbody').innerHTML=rows.map(it=>{const [l,c]=STL[it.st]; const sc=it.src==='new'?'<span class="chip new plain">เพิ่มใหม่</span>':it.src==='edited'?'<span class="chip warn plain">แก้ไขแล้ว</span>':'<span class="chip neutral plain">ผู้รับจ้าง</span>';
-    return `<tr><td class="mono">${esc(it.id)}</td><td>${esc(it.t.name)}</td><td class="hint">${esc([it.brand,it.model,it.sn&&('S/N '+it.sn)].filter(Boolean).join(' · ')||'—')}</td><td>${esc(it.assetNo)||'<span class="hint">—</span>'}</td><td class="hint">${esc([it.acquired,it.budget].filter(Boolean).join(' · ')||'—')}</td><td><span class="chip ${c}">${l}</span></td><td>${sc}</td><td><button class="btn sm" data-edit="${esc(it.id)}" ${can?'':'disabled'}>แก้ไข</button></td></tr>`;}).join('')||'<tr><td colspan="8" class="hint">ยังไม่มีรายการ · กด “เพิ่มเครื่องมือ” หรือนำเข้าไฟล์ Excel ของ รพ.สต.</td></tr>';
+    const u=USE[useOf(it)];
+    return `<tr><td><input type="checkbox" class="rowsel" data-pick="${esc(it.id)}" ${invPick.has(it.id)?'checked':''} ${can?'':'disabled'} aria-label="เลือก ${esc(it.id)}"></td><td class="mono">${esc(it.id)}</td><td>${esc(it.t.name)}</td><td class="hint">${esc([it.brand,it.model,it.sn&&('S/N '+it.sn)].filter(Boolean).join(' · ')||'—')}</td><td>${esc(it.assetNo)||'<span class="hint">—</span>'}</td><td><span class="chip ${c}">${l}</span></td><td><span class="chip ${u[1]}">${u[0]}</span></td><td><div class="plan">${planText(it)||'<span class="hint">—</span>'}</div></td><td>${dueCell(it)}</td><td>${sc}</td><td><button class="btn sm" data-edit="${esc(it.id)}" ${can?'':'disabled'}>แก้ไข</button></td></tr>`;}).join('')||'<tr><td colspan="11" class="hint">ยังไม่มีรายการ · กด “เพิ่มเครื่องมือ” หรือนำเข้าไฟล์ Excel ของ รพ.สต.</td></tr>';
   ['#invAdd','#invNewFac'].forEach(s=>$(s).disabled=!can);
   $('#invFac').disabled=!isAdmin(); renderRemoved();
+  const vis=new Set(rows.map(r=>r.id)); [...invPick].forEach(id=>{ if(!fs.items.some(x=>x.id===id)) invPick.delete(id); }); $('#invAll').checked=rows.length>0&&rows.every(r=>invPick.has(r.id)); $('#invAll').disabled=!can; $('#bulkBar').hidden=!invPick.size; $('#bulkN').textContent=`เลือก ${invPick.size} รายการ`;
 }
-['#invSearch'].forEach(s=>$(s).oninput=renderInventory); ['#invSt','#invSrc'].forEach(s=>$(s).onchange=renderInventory);
+['#invSearch'].forEach(s=>$(s).oninput=renderInventory); ['#invSt','#invSrc','#invUse','#invDue'].forEach(s=>$(s).onchange=renderInventory);
+const invPick=new Set();
+$('#invTable tbody').addEventListener('change',e=>{ const id=e.target.dataset.pick; if(id==null) return; if(e.target.checked) invPick.add(id); else invPick.delete(id); $('#bulkBar').hidden=!invPick.size; $('#bulkN').textContent=`เลือก ${invPick.size} รายการ`; });
+$('#invAll').onchange=e=>{ $$('#invTable [data-pick]').forEach(cb=>{ cb.checked=e.target.checked; if(e.target.checked) invPick.add(cb.dataset.pick); else invPick.delete(cb.dataset.pick); }); $('#bulkBar').hidden=!invPick.size; $('#bulkN').textContent=`เลือก ${invPick.size} รายการ`; };
+$('#bulkClear').onclick=()=>{ invPick.clear(); renderInventory(); };
+function bulkApply(patchFn,label){ const fac=curFac(); if(!fac||!invPick.size||!editable()) return; const d=invDoc(fac); d.items=d.items||{}; let n=0;
+  for(const id of invPick){ const it=DS.items.find(x=>x.id===id&&x.f===fac); if(!it) continue; const k=docId(id); d.items[k]=stamp({...(d.items[k]||{}),id,...patchFn(it)}); n++; }
+  stamp(d); const p=putDoc('inv',fac.key,d); logAct(label,`${n} เครื่อง`); invPick.clear(); rebuild(); p.then(()=>toast(`${label} ${n} เครื่องแล้ว`),()=>{}); }
+$('#bulkDateGo').onclick=()=>{ const v=$('#bulkDate').value; if(!v) return toast('เลือกวันที่สอบเทียบล่าสุดก่อน'); const m=+$('#bulkInt').value||12; bulkApply(()=>({lastCal:v,calInt:m,dueOverride:''}),'ตั้งวันที่สอบเทียบล่าสุด'); };
+$('#bulkUseGo').onclick=()=>{ const v=$('#bulkUse').value; bulkApply(()=>({use:v}),'ตั้งสถานะการใช้งาน'); };
+$('#roundDateSave').onclick=()=>{ const v=$('#roundDateIn').value; saveCfg({roundDate:v}); logAct('ตั้งวันที่รอบสอบเทียบของจังหวัด',v||'ล้างค่า'); toast(v?'บันทึกวันที่รอบสอบเทียบแล้ว':'ล้างค่าแล้ว'); setTimeout(()=>{ rebuild(); },300); };
 $('#invTable tbody').addEventListener('click',e=>{const b=e.target.closest('[data-edit]'); if(b) openEdit(b.dataset.edit);});
 
 let editing=null, delArmed=false;
@@ -1150,10 +1224,17 @@ function openEdit(id){
   $('#edType').value=it?it.t.name:''; $('#edId').value=it?it.id:''; $('#edId').readOnly=!!it;
   $('#edAsset').value=it?.assetNo||''; $('#edBrand').value=it?.brand||''; $('#edModel').value=it?.model||''; $('#edSn').value=it?.sn||'';
   $('#edAcq').value=it?.acquired||''; $('#edBudget').value=it?.budget||''; $('#edSt').value=it?String(it.st):'3'; $('#edRemark').value=it?.remark||''; $('#edNote').value=it?.note||'';
+  $('#edUse').value=it?useOf(it):'good'; $('#edPlan').value=it?.planAct||''; $('#edPlanFrom').value=it?.planFrom||''; $('#edBuyYear').value=it?.buyYear||'';
+  const lc=it?lastCalOf(it):null; $('#edLastCal').value=it?.lastCal||''; $('#edLastCal').placeholder=''; $('#edCalInt').value=String(it?.calInt||12); $('#edDue').value=it?(it.dueOverride||(dueInfo(it).due||'')):''; edDueAuto=!(it&&it.dueOverride);
+  $('#edDueHint').textContent=lc&&lc.est&&!it.lastCal?`ยังไม่ระบุวันที่สอบเทียบล่าสุด · ระบบประมาณจากรอบ ${thD(lc.iso)}`:'ระบบคำนวณจากวันที่ล่าสุด + รอบ แก้วันที่เองได้';
   $('#edDel').hidden=!it;
   openDlg($('#edlg')); $('#edType').focus();
 }
 $('#invAdd').onclick=()=>openEdit(null);
+let edDueAuto=true;
+const edRecalc=()=>{ if(!edDueAuto) return; const v=$('#edLastCal').value; if(v) $('#edDue').value=isoAddMonths(v,+$('#edCalInt').value||12); };
+$('#edLastCal').addEventListener('change',()=>{ edDueAuto=true; edRecalc(); }); $('#edCalInt').addEventListener('change',()=>{ edDueAuto=true; edRecalc(); }); $('#edDue').addEventListener('input',()=>{ edDueAuto=false; });
+$('#edUse').addEventListener('change',e=>{ if(e.target.value==='dispose'&&!$('#edPlan').value) $('#edPlan').value='แทงจำหน่าย'; if(e.target.value==='broken'&&!$('#edPlan').value) $('#edPlan').value='ส่งซ่อม'; });
 ['#edClose','#edCancel'].forEach(s=>$(s).onclick=()=>$('#edlg').close());
 function invDoc(fac){ const d=store.inv.get(fac.key); return d?JSON.parse(JSON.stringify(d)):{name:fac.name,zone:fac.zone,items:{}}; }
 function stamp(o){ o.at=new Date().toISOString(); o.by=sess?sess.user:''; return o; }
@@ -1164,7 +1245,7 @@ $('#edForm').addEventListener('submit',async e=>{
   const d=invDoc(fac); d.items=d.items||{};
   if(!it){ if(!id) id=`NEW-${fac.key}-${Date.now().toString(36).toUpperCase()}`; if(DS.items.some(x=>x.id===id)){ toast('รหัสเครื่องนี้มีอยู่แล้ว'); return; } }
   const key=docId(id);
-  d.items[key]=stamp({...(d.items[key]||{}),id,type,assetNo:$('#edAsset').value.trim(),brand:$('#edBrand').value.trim(),model:$('#edModel').value.trim(),sn:$('#edSn').value.trim(),acquired:$('#edAcq').value.trim(),budget:$('#edBudget').value.trim(),st:+$('#edSt').value,remark:$('#edRemark').value.trim(),note:$('#edNote').value.trim()});
+  d.items[key]=stamp({...(d.items[key]||{}),id,type,assetNo:$('#edAsset').value.trim(),brand:$('#edBrand').value.trim(),model:$('#edModel').value.trim(),sn:$('#edSn').value.trim(),acquired:$('#edAcq').value.trim(),budget:$('#edBudget').value.trim(),st:+$('#edSt').value,remark:$('#edRemark').value.trim(),note:$('#edNote').value.trim(),use:$('#edUse').value,planAct:$('#edPlan').value,planFrom:$('#edPlanFrom').value.trim().slice(0,150),buyYear:($('#edBuyYear').value||'').trim(),lastCal:$('#edLastCal').value,calInt:+$('#edCalInt').value||12,dueOverride:(()=>{ const v=$('#edDue').value; if(!v) return ''; const auto=$('#edLastCal').value?isoAddMonths($('#edLastCal').value,+$('#edCalInt').value||12):''; return v===auto?'':v; })()});
   stamp(d); $('#edlg').close();
   const p=putDoc('inv',fac.key,d); logAct(it?'แก้ไขเครื่องมือ':'เพิ่มเครื่องมือ',id+' · '+type); rebuild(); p.then(()=>toast(it?'บันทึกการแก้ไขแล้ว':'เพิ่มเครื่องมือแล้ว'),()=>{});
 });
@@ -1390,9 +1471,9 @@ async function exportCapa(){ const wb=new ExcelJS.Workbook();
     S.capaItems.map((it,n)=>{const c=capaOf(it.id); return [n+1,it.f.zone,it.f.name,it.id,it.t.name,[it.brand,it.model].filter(Boolean).join(' '),STATUS[it.st],it.remark,priTxt(it.t.risk),CAPAK[c.status].l,c.note||'',c.at?new Date(c.at).toLocaleString('th-TH'):''];}),[7,7,26,18,34,22,16,40,12,22,36,20]);
   await saveWb(wb,'ทะเบียนติดตามแก้ไขเครื่องมือแพทย์.xlsx'); }
 async function exportRegister(){ const wb=new ExcelJS.Workbook();
-  simpleSheet(wb,'ทะเบียนเครื่องมือ',['ลำดับ','โซน','รพ.สต.','รหัสเครื่อง','ประเภท (มาตรฐาน)','กลุ่มงาน','ความเสี่ยง','ยี่ห้อ','รุ่น','S/N','เลขครุภัณฑ์','วันที่ได้มา','แหล่งงบประมาณ','เลขใบรับรอง','ผล','ปัญหาที่พบ','หมายเหตุ','ที่มาข้อมูล'],
-    [...DS.items].sort((a,b)=>(a.f.zone||99)-(b.f.zone||99)||a.f.name.localeCompare(b.f.name,'th')||a.id.localeCompare(b.id)).map((it,n)=>[n+1,it.f.zone||'ใหม่',it.f.name,it.id,it.t.name,it.t.cat,it.t.risk,it.brand,it.model,it.sn,it.assetNo,it.acquired,it.budget,it.cert,STL[it.st][0],it.remark,it.note,it.src==='new'?'เพิ่มใหม่':it.src==='edited'?'แก้ไขแล้ว':'ผู้รับจ้าง']),
-    [8,7,26,18,36,24,10,16,16,18,18,14,20,22,12,36,24,12]);
+  simpleSheet(wb,'ทะเบียนเครื่องมือ',['ลำดับ','โซน','รพ.สต.','รหัสเครื่อง','ประเภท (มาตรฐาน)','กลุ่มงาน','ความเสี่ยง','ยี่ห้อ','รุ่น','S/N','เลขครุภัณฑ์','วันที่ได้มา','แหล่งงบประมาณ','เลขใบรับรอง','ผล','ปัญหาที่พบ','หมายเหตุ','ที่มาข้อมูล','สถานะการใช้งาน','แผนจัดการ','ส่งซ่อมที่/ยืมจาก','แผนซื้อใหม่ ปีงบ','วันที่สอบเทียบล่าสุด','ครบกำหนดครั้งต่อไป','สถานะกำหนด'],
+    [...DS.items].sort((a,b)=>(a.f.zone||99)-(b.f.zone||99)||a.f.name.localeCompare(b.f.name,'th')||a.id.localeCompare(b.id)).map((it,n)=>[n+1,it.f.zone||'ใหม่',it.f.name,it.id,it.t.name,it.t.cat,it.t.risk,it.brand,it.model,it.sn,it.assetNo,it.acquired,it.budget,it.cert,STL[it.st][0],it.remark,it.note,it.src==='new'?'เพิ่มใหม่':it.src==='edited'?'แก้ไขแล้ว':'ผู้รับจ้าง',...(()=>{ const di=dueInfo(it), lc=lastCalOf(it); return [USE[useOf(it)][0],it.planAct,it.planFrom,it.buyYear,lc?thD(lc.iso)+(lc.est?' (ประมาณ)':''):'',di.due?thD(di.due)+(di.est?' (ประมาณ)':''):'',{over:'เลยกำหนด',soon:'ครบใน 60 วัน',ok:'ยังไม่ถึง',none:'ไม่มีข้อมูล',na:'รอจำหน่าย'}[di.state]]; })()]),
+    [8,7,26,18,36,24,10,16,16,18,18,14,20,22,12,36,24,12,14,18,24,12,20,20,14]);
   simpleSheet(wb,'เครื่องที่นำออก',['โซน','รพ.สต.','รหัสเครื่อง','ประเภท','ยี่ห้อ','รุ่น','S/N','สาเหตุ','รายละเอียด','วันที่นำออก','เลขที่หนังสือ','ผู้บันทึก'],(DS.removed||[]).map(it=>{const r=it.removed||{}; return [it.f.zone||'ใหม่',it.f.name,it.id,it.t.name,it.brand,it.model,it.sn,r.reason||'',r.detail||'',r.date||'',r.ref||'',r.by||''];}),[7,26,18,34,16,16,18,26,36,14,18,14]);
   logAct('ส่งออกทะเบียนเครื่องมือ'); await saveWb(wb,'ทะเบียนเครื่องมือแพทย์_รพสต_อบจสกลนคร.xlsx'); }
 async function exportSummary(){
@@ -2076,7 +2157,7 @@ function renderLive(){ renderCapa(); renderOverview(); if(!$('#v-facilities').hi
 let rbT=null; const rebuildSoon=()=>{clearTimeout(rbT); rbT=setTimeout(rebuild,60);};
 
 rebuild(); renderTargets(); dataQuality(); setNotes(); authInit();
-$('#footStamp').textContent='ปรับปรุงระบบ 17 พ.ย. 2569 · รุ่น 1.3';
+$('#footStamp').textContent='ปรับปรุงระบบ 26 พ.ย. 2569 · รุ่น 1.4';
 
 (async()=>{
   const c=window.claude;
