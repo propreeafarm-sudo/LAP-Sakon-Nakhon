@@ -591,6 +591,8 @@ dialog{border-radius:20px}
         <button class="btn primary" id="usrSaveAll">บันทึกรหัสที่กรอก</button>
       </div>
       <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:12px"><input type="checkbox" id="cfgForce" class="rowsel"> บังคับให้ รพ.สต. เปลี่ยนรหัสผ่านเมื่อเข้าใช้ครั้งแรก (แนะนำ เพราะรหัสสถานพยาบาลเป็นข้อมูลสาธารณะ)</label>
+      <div class="bulkbar" id="codeCheckBar" data-roles="admin" style="margin-bottom:12px"><b>ตรวจสอบรหัสสถานพยาบาล</b><span class="hint">เทียบรหัสในฐานข้อมูลกับรายชื่อทางการ 149 แห่ง (ชื่อซ้ำแยกด้วยตำบล/อำเภอ)</span><button class="btn sm primary" id="codeCheck" type="button">ตรวจสอบตอนนี้</button></div>
+      <div id="codeCheckOut" style="margin-bottom:12px" hidden></div>
       <div id="usrMsg" class="hint" style="margin-bottom:10px"></div>
       <div class="tbl-wrap" style="max-height:520px;overflow:auto"><table id="usrTable"><thead><tr><th>รพ.สต.</th><th>โซน</th><th>รหัสสถานพยาบาล (ชื่อผู้ใช้)</th><th>สถานะบัญชี</th><th>เข้าใช้ล่าสุด</th><th></th></tr></thead><tbody></tbody></table></div>
     </div>
@@ -1987,6 +1989,31 @@ $('#bkList').onclick=async()=>{ const w=$('#bkDriveWrap'); w.hidden=false; $('#b
 $('#bkDriveTable tbody').addEventListener('click',async e=>{ const b=e.target.closest('[data-bkid]'); if(!b) return; b.disabled=true; b.textContent='กำลังโหลด…'; try{ const j=await gasCall({action:'getBackup',id:b.dataset.bkid}); bkShowPreview(JSON.parse(j.json),'Google Drive · '+b.dataset.bkname); $('#bkPreview').scrollIntoView({behavior:'smooth',block:'center'}); }catch(err){ toast(err.message||String(err)); } finally{ b.disabled=false; b.textContent='กู้คืนชุดนี้'; } });
 setInterval(()=>{ if(!sess||!isAdmin()||store.mode!=='fb'||!gasUrl()||cfg().autoBackup===false||bkBusy) return; const lb=cfg().lastBackup; if(lb&&(Date.now()-new Date(lb.at))<7*864e5) return; bkToDrive(true); },60000);
 
+
+/* ---------- check & repair facility codes against the official list ---------- */
+function codeAudit(){
+  const cur=store.mode==='fb'?(fbCodes||{}):Object.fromEntries(Object.entries(users()).filter(([,u])=>u.role==='fac').map(([c,u])=>[c,{fk:u.facKey,gen:'0'}]));
+  const facs=buildMain().facs, F=Object.fromEntries(facs.map(f=>[f.key,f])), issues=[];
+  for(const [fk,code] of Object.entries(SEEDC)){ const c=cur[code];
+    if(!c) issues.push({kind:'missing',code,fk,txt:`ไม่มีรหัส ${code} ในฐานข้อมูล`});
+    else if(c.fk!==fk) issues.push({kind:'wrong',code,fk,was:c.fk,gen:c.gen,txt:`รหัส ${code} ผูกกับ ${facLabel(F[c.fk]||{name:c.fk})} แต่ที่ถูกต้องคือ ${facLabel(F[fk])}`}); }
+  for(const [code,c] of Object.entries(cur)){ const off=SEEDC[c.fk]; if(off&&off!==code&&!issues.some(x=>x.code===code)) issues.push({kind:'extra',code,fk:c.fk,txt:`รหัส ${code} ผูกกับ ${facLabel(F[c.fk]||{name:c.fk})} ซึ่งรหัสทางการคือ ${off}`}); }
+  return issues;
+}
+$('#codeCheck').onclick=()=>{
+  const out=$('#codeCheckOut'); out.hidden=false; const iss=codeAudit();
+  if(!iss.length){ out.innerHTML=`<div class="syncnote ok">รหัสสถานพยาบาลถูกต้องครบ ${Object.keys(SEEDC).length} แห่ง ไม่มีรหัสผูกผิดแห่ง</div>`; return; }
+  out.innerHTML=`<div class="preview"><b>พบ ${iss.length} จุดที่ไม่ตรงกับรายชื่อทางการ</b><ul class="dq">${iss.map(i=>`<li>${esc(i.txt)}</li>`).join('')}</ul><div class="hint">กดซ่อมเพื่อผูกรหัสให้ถูกแห่ง รพ.สต. ที่ได้รับผลกระทบจะเข้าใหม่ด้วยรหัสสถานพยาบาลเป็นทั้งชื่อผู้ใช้และรหัสผ่าน แล้วตั้งรหัสผ่านใหม่</div><div class="actions"><button class="btn danger" id="codeFix" type="button">ซ่อมให้ถูกต้อง</button></div></div>`;
+  $('#codeFix').onclick=async()=>{ const b=$('#codeFix'); if(b.dataset.armed!=='1'){ b.dataset.armed='1'; b.textContent='กดอีกครั้งเพื่อยืนยัน'; return; } b.disabled=true; b.textContent='กำลังซ่อม…';
+    try{ let n=0;
+      if(store.mode==='fb'){
+        for(const i of iss.filter(x=>x.kind==='extra')){ await fbDropFacUsers(i.fk); await fb.db.ref('calib/codes/'+i.code).remove(); n++; }
+        for(const i of iss.filter(x=>x.kind!=='extra')){ if(i.was) await fbDropFacUsers(i.was); await fbDropFacUsers(i.fk); await fb.db.ref('calib/codes/'+i.code).set({fk:i.fk,gen:String(i.kind==='wrong'?(+i.gen||0)+1:0)}); n++; }
+      } else { await applyCodes(iss.filter(x=>x.kind!=='extra').map(i=>[i.fk,i.code])); n=iss.length; }
+      logAct('ซ่อมรหัสสถานพยาบาล',`${n} จุด`); out.innerHTML=`<div class="syncnote ok">ซ่อมแล้ว ${n} จุด · รพ.สต. ที่เกี่ยวข้องให้เข้าใหม่ด้วยรหัสสถานพยาบาล</div>`; renderUsers();
+    }catch(e){ out.innerHTML=`<div class="syncnote off">ซ่อมไม่สำเร็จ: ${esc(fbErrMsg(e))}</div>`; } };
+};
+
 /* ---------- Google Drive (Apps Script) connection settings ---------- */
 async function gasTest(save){
   const url=$('#gasUrlIn').value.trim(), msg=$('#gasMsg');
@@ -2160,7 +2187,7 @@ function renderLive(){ renderCapa(); renderOverview(); if(!$('#v-facilities').hi
 let rbT=null; const rebuildSoon=()=>{clearTimeout(rbT); rbT=setTimeout(rebuild,60);};
 
 rebuild(); renderTargets(); dataQuality(); setNotes(); authInit();
-$('#footStamp').textContent='ปรับปรุงระบบ 2 ธ.ค. 2569 · รุ่น 1.4.1';
+$('#footStamp').textContent='ปรับปรุงระบบ 2 ธ.ค. 2569 · รุ่น 1.4.2';
 
 (async()=>{
   const c=window.claude;
