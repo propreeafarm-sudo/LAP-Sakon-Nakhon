@@ -349,6 +349,9 @@ dialog{border-radius:20px}
 .due small{color:var(--muted);font-size:11.5px}
 .plan{font-size:12.5px;color:var(--ink-2);line-height:1.4;max-width:220px}
 .edsec{grid-column:1/-1;margin-top:6px;padding-top:12px;border-top:1px dashed var(--line-strong);font-family:var(--f-display);font-weight:700;font-size:14.5px;color:var(--accent)}
+
+@media (min-width:720px){ nav.tabs .in{flex-wrap:wrap;overflow-x:visible;row-gap:6px} }
+@media (max-width:719px){ nav.tabs .in{scrollbar-width:thin} }
 </style>
 </head>
 <body>
@@ -1073,7 +1076,7 @@ const tip=$('#tip');
 document.addEventListener('pointerover',e=>{const t=e.target.closest('[data-tip]'); if(!t){tip.style.opacity=0;return;} tip.innerHTML=t.dataset.tip; tip.style.opacity=1;});
 document.addEventListener('pointermove',e=>{if(tip.style.opacity==='1'){const w=tip.offsetWidth,h=tip.offsetHeight; let x=e.clientX+14,y=e.clientY+14; if(x+w>innerWidth-8)x=e.clientX-w-14; if(y+h>innerHeight-8)y=e.clientY-h-14; tip.style.left=x+'px'; tip.style.top=y+'px';}});
 function toast(msg){const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'),2800);}
-function showTab(k){ $$('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===k)); $$('section.view').forEach(v=>v.hidden=v.id!=='v-'+k); try{localStorage.setItem('calib.tab',k);}catch(e){} if(k==='inventory') renderInventory(); else if(k==='cert') renderCert(); else if(k==='plan') renderSurvey(); else if(k==='users') renderUsers(); else if(k==='data') renderBackup(); }
+function showTab(k){ $$('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===k)); try{ const sb=$(`nav.tabs [data-tab="${k}"]`); if(sb) sb.scrollIntoView({block:'nearest',inline:'nearest'}); }catch(e){} $$('section.view').forEach(v=>v.hidden=v.id!=='v-'+k); try{localStorage.setItem('calib.tab',k);}catch(e){} if(k==='inventory') renderInventory(); else if(k==='cert') renderCert(); else if(k==='plan') renderSurvey(); else if(k==='users') renderUsers(); else if(k==='data') renderBackup(); }
 $$('nav.tabs button').forEach(b=>b.onclick=()=>{showTab(b.dataset.tab); window.scrollTo({top:0});});
 const openDlg=d=>{ if(d.showModal) d.showModal(); else d.setAttribute('open',''); };
 const IC={
@@ -2240,7 +2243,7 @@ function renderLive(){ renderCapa(); renderOverview(); if(!$('#v-facilities').hi
 let rbT=null; const rebuildSoon=()=>{clearTimeout(rbT); rbT=setTimeout(rebuild,60);};
 
 rebuild(); renderTargets(); dataQuality(); setNotes(); authInit();
-$('#footStamp').textContent='ปรับปรุงระบบ 2 ธ.ค. 2569 · รุ่น 1.4.3';
+$('#footStamp').textContent='ปรับปรุงระบบ 2 ธ.ค. 2569 · รุ่น 1.4.4';
 
 (async()=>{
   const c=window.claude;
