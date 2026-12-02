@@ -2074,7 +2074,8 @@ function fbUsersMap(){
   return m;
 }
 async function fbEnter(user,justLoggedIn){
-  const snap=await fb.db.ref('calib/users/'+user.uid).once('value'); const prof=snap.val();
+  const snap=await fb.db.ref('calib/users/'+user.uid).once('value'); let prof=snap.val();
+  if(!prof||!prof.role){ const m=/^(\d{5})-g(\d+)@/.exec(user.email||''); const c=m&&fbCodes[m[1]]; if(c&&String(c.gen)===m[2]){ const np={role:'fac',facKey:c.fk,user:m[1],gen:String(c.gen),mustChange:true,at:Date.now()}; try{ await fb.db.ref('calib/users/'+user.uid).set(np); prof=np; }catch(x){} } }
   if(!prof||!prof.role){ await fb.auth.signOut().catch(()=>{}); showAuth(fbAdminSet?'authLogin':'authSetup'); if(justLoggedIn) setErr('#liErr','บัญชีนี้ถูกยกเลิกหรือถูกรีเซ็ต กรุณาเข้าใหม่ด้วยรหัสสถานพยาบาล หรือติดต่อกองสาธารณสุข'); return; }
   fbMe={...prof,uid:user.uid};
   let force=true; try{ const c=dec((await fb.db.ref('calib/cfg/main').once('value')).val()); if(c&&c.forceChange===false) force=false; }catch(e){}
@@ -2097,16 +2098,18 @@ async function fbSetup(name,pw){
 }
 async function fbLoginSubmit(name,pw){
   fbBusy=true;
-  try{ const code=fbCodes[name]; const email=code?fbEmailFac(name,code.gen):fbEmailAdmin(name); let cred;
+  try{ if(!Object.keys(fbCodes||{}).length){ try{ fbCodes=(await fb.db.ref('calib/codes').once('value')).val()||{}; }catch(x){} }
+    const code=fbCodes[name]; if(!code&&/^\d{5}$/.test(name)) throw {code:'x-nocode'};
+    const email=code?fbEmailFac(name,code.gen):fbEmailAdmin(name); let cred;
     try{ cred=await fb.auth.signInWithEmailAndPassword(email,fbPw(pw)); }
     catch(e){
       if(code&&pw===name&&/user-not-found|invalid-credential|invalid-login|wrong-password/.test(e.code||'')){
         try{ cred=await fb.auth.createUserWithEmailAndPassword(email,fbPw(pw)); await fb.db.ref('calib/users/'+cred.user.uid).set({role:'fac',facKey:code.fk,user:name,gen:String(code.gen),mustChange:true,at:Date.now()}); }
-        catch(e2){ throw (e2.code==='auth/email-already-in-use')?e:e2; }
-      } else throw e;
+        catch(e2){ if(e2.code==='auth/email-already-in-use') throw {code:'x-changed'}; throw e2; }
+      } else if(code&&/user-not-found|invalid-credential|invalid-login|wrong-password/.test(e.code||'')) throw {code:'x-badpw'}; else throw e;
     }
     $('#liPw').value=''; await fbEnter(cred.user,true);
-  }catch(e){ setErr('#liErr',fbErrMsg(e)); } finally{ fbBusy=false; }
+  }catch(e){ const M={'x-nocode':`ไม่พบรหัสสถานพยาบาล ${name} ในระบบ · กรุณาแจ้งกองสาธารณสุขให้เพิ่มรหัสที่แท็บ “ผู้ใช้และสิทธิ์”`,'x-changed':'บัญชีนี้เคยเข้าใช้ครั้งแรกและตั้งรหัสผ่านใหม่ไว้แล้ว ให้ใช้รหัสผ่านใหม่ที่ตั้งไว้ (ไม่ใช่รหัสสถานพยาบาล) · หากลืม แจ้งกองสาธารณสุขให้กด “รีเซ็ตรหัสผ่าน”','x-badpw':'รหัสผ่านไม่ถูกต้อง · หากลืมรหัสผ่าน แจ้งกองสาธารณสุขให้กด “รีเซ็ตรหัสผ่าน” แล้วเข้าใหม่ด้วยรหัสสถานพยาบาล'}; setErr('#liErr',M[e&&e.code]||fbErrMsg(e)); } finally{ fbBusy=false; }
 }
 async function fbChangeSubmit(){
   const pw=$('#chPw').value, u=fb.auth.currentUser; if(!u) return showAuth('authLogin');
@@ -2157,7 +2160,7 @@ function renderLive(){ renderCapa(); renderOverview(); if(!$('#v-facilities').hi
 let rbT=null; const rebuildSoon=()=>{clearTimeout(rbT); rbT=setTimeout(rebuild,60);};
 
 rebuild(); renderTargets(); dataQuality(); setNotes(); authInit();
-$('#footStamp').textContent='ปรับปรุงระบบ 26 พ.ย. 2569 · รุ่น 1.4';
+$('#footStamp').textContent='ปรับปรุงระบบ 2 ธ.ค. 2569 · รุ่น 1.4.1';
 
 (async()=>{
   const c=window.claude;
