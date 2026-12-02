@@ -571,6 +571,13 @@ dialog{border-radius:20px}
 
   <!-- USERS -->
   <section class="view" id="v-users" hidden>
+    <div class="panel" id="helpPanel">
+      <div class="phead"><div><h2><span class="ico" style="background:var(--t-orange);color:var(--i-orange)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M16 7l3 3M14 9l2 2"/></svg></span>ช่วย รพ.สต. เข้าใช้งาน / รีเซ็ตรหัสผ่าน</h2><div class="hint">พิมพ์รหัสสถานพยาบาลหรือชื่อ รพ.สต. เพื่อดูสถานะบัญชี แล้วรีเซ็ตรหัสผ่านให้</div></div></div>
+      <div class="filters"><input class="facfind" id="helpFind" list="facDL" placeholder="พิมพ์รหัส 5 หลัก หรือชื่อ รพ.สต. แล้วกด Enter" aria-label="ค้นหา รพ.สต. ที่ต้องการช่วย" style="flex:1 1 320px"><button class="btn primary" id="helpGo" type="button">ค้นหา</button></div>
+      <div id="helpOut"></div>
+      <p class="hint" style="margin:10px 0 0">ระบบไม่เก็บรหัสผ่านที่อ่านออกได้ ผู้ดูแลจึงดูรหัสผ่านเดิมของ รพ.สต. ไม่ได้ (ตามหลัก PDPA) ให้ใช้การรีเซ็ตแทน</p>
+    </div>
+
     <div class="panel">
       <div class="phead"><div><h2>บทบาทและสิทธิ์การเข้าถึงข้อมูล</h2><div class="hint">กำหนดตามหลักให้สิทธิ์เท่าที่จำเป็นต่อหน้าที่ (need-to-know)</div></div><button class="btn" data-open-privacy>ประกาศความเป็นส่วนตัว</button></div>
       <div class="rolegrid">
@@ -1669,7 +1676,7 @@ function renderUsers(){
   $('#usrCount').textContent=`กำหนดรหัสแล้ว ${n} จาก ${facs.length} แห่ง`;
   $('#usrTable tbody').innerHTML=rows.map(r=>{ const u=r.u; const locked=u&&u.lockUntil&&new Date(u.lockUntil)>new Date();
     const st=!u?'<span class="chip neutral">ยังไม่กำหนดรหัส</span>':u.seed?'<span class="chip info">พร้อมใช้ · ยังไม่เคยเข้าใช้</span>':locked?'<span class="chip crit">ถูกล็อกชั่วคราว</span>':u.mustChange?'<span class="chip warn">รอเปลี่ยนรหัสผ่านครั้งแรก</span>':u.changed?'<span class="chip good">ใช้งานอยู่ · เปลี่ยนรหัสแล้ว</span>':'<span class="chip info">พร้อมใช้ · รหัสผ่านเริ่มต้น</span>';
-    return `<tr><td>${esc(r.f.name)}${r.f.tambon?` <span class="hint">ต.${esc(r.f.tambon)}</span>`:''}</td><td>${esc(r.f.amphoe||'รับโอนใหม่')}</td><td><input class="codein" data-fk="${r.f.key}" value="${esc(r.code)}" inputmode="numeric" maxlength="9" placeholder="5 หลัก" aria-label="รหัสสถานพยาบาล ${esc(r.f.name)}"></td><td>${st}</td><td class="hint">${u&&u.last?thDate(u.last):'—'}</td><td>${u&&!u.seed?`<button class="btn sm" data-reset="${esc(r.code)}">รีเซ็ตรหัสผ่าน</button>`:''}</td></tr>`; }).join('');
+    return `<tr><td>${esc(r.f.name)}${r.f.tambon?` <span class="hint">ต.${esc(r.f.tambon)}</span>`:''}</td><td>${esc(r.f.amphoe||'รับโอนใหม่')}</td><td><input class="codein" data-fk="${r.f.key}" value="${esc(r.code)}" inputmode="numeric" maxlength="9" placeholder="5 หลัก" aria-label="รหัสสถานพยาบาล ${esc(r.f.name)}"></td><td>${st}</td><td class="hint">${u&&u.last?thDate(u.last):'—'}</td><td>${u&&(!u.seed||store.mode==='fb')?`<button class="btn sm" data-help="${esc(r.code)}">ช่วยเข้าใช้ / รีเซ็ต</button>`:''}</td></tr>`; }).join('');
   $('#admTable tbody').innerHTML=Object.entries(users()).filter(([,u])=>u.role==='admin').map(([n,u])=>`<tr><td class="mono">${esc(n)}${n===sess.user?' <span class="chip info plain">คุณ</span>':''}</td><td class="hint">${u.last?thDate(u.last):'—'}</td><td>${n!==sess.user?`<button class="btn sm danger" data-deladm="${esc(n)}">ลบบัญชี</button>`:''}</td></tr>`).join('');
   renderLog();
 }
@@ -1695,6 +1702,7 @@ async function applyCodes(pairs){ // [[facKey, code]]
   renderUsers();
 }
 $('#usrSaveAll').onclick=()=>applyCodes($$('#usrTable .codein').map(i=>[i.dataset.fk,i.value]));
+$('#usrTable tbody').addEventListener('click',e=>{ const h=e.target.closest('[data-help]'); if(!h) return; helpShow(h.dataset.help); $('#helpPanel').scrollIntoView({behavior:'smooth',block:'start'}); });
 $('#usrTable tbody').addEventListener('click',async e=>{ const b=e.target.closest('[data-reset]'); if(!b) return; const code=b.dataset.reset;
   if(store.mode==='fb'){ try{ await fbResetFac(code); logAct('รีเซ็ตรหัสผ่าน รพ.สต.',code); toast('รีเซ็ตแล้ว · รพ.สต. เข้าใหม่ด้วยรหัสสถานพยาบาล'); }catch(err){ toast(fbErrMsg(err)); } renderUsers(); return; }
   const c=await mkCred(code); const force=cfg().forceChange!==false;
@@ -1877,7 +1885,7 @@ $('#svCopy').onclick=()=>{ const p=svDoc(String(+svYearSel-1),svFacKey); if(!p) 
 $('#svHistTable tbody').addEventListener('click',e=>{ const tr=e.target.closest('tr[data-y]'); if(tr){ svYearSel=tr.dataset.y; svW=null; renderSurvey(); } });
 /* type-to-search facility pickers */
 function fillFacDL(){ if(!DS) return; $('#facDL').innerHTML=facList().map(f=>`<option value="${esc(facLabel(f))}${f.code?' ['+esc(f.code)+']':''}">`).join(''); }
-$$('.facfind').forEach(inp=>{ const go=final=>{ const q=inp.value.trim(); if(!q) return; const fl=facList(); const lab=f=>facLabel(f)+(f.code?' ['+f.code+']':'');
+$$('.facfind[data-for]').forEach(inp=>{ const go=final=>{ const q=inp.value.trim(); if(!q) return; const fl=facList(); const lab=f=>facLabel(f)+(f.code?' ['+f.code+']':'');
     let m=fl.filter(f=>lab(f)===q); if(!m.length) m=fl.filter(f=>f.code===q); if(!m.length&&final){ const c=fl.filter(f=>lab(f).includes(q)||(f.alias||'').includes(q)); if(c.length===1) m=c; else if(c.length>1){ toast(`พบ ${c.length} แห่ง พิมพ์เพิ่มหรือเลือกจากรายการ`); return; } else { toast('ไม่พบ รพ.สต. ที่ค้นหา'); return; } }
     if(m.length){ const sel=$('#'+inp.dataset.for); sel.value=m[0].key; sel.dispatchEvent(new Event('change')); inp.value=''; inp.blur(); } };
   inp.addEventListener('input',()=>go(false)); inp.addEventListener('change',()=>go(true)); inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); go(true); } }); });
@@ -2013,6 +2021,51 @@ $('#codeCheck').onclick=()=>{
       logAct('ซ่อมรหัสสถานพยาบาล',`${n} จุด`); out.innerHTML=`<div class="syncnote ok">ซ่อมแล้ว ${n} จุด · รพ.สต. ที่เกี่ยวข้องให้เข้าใหม่ด้วยรหัสสถานพยาบาล</div>`; renderUsers();
     }catch(e){ out.innerHTML=`<div class="syncnote off">ซ่อมไม่สำเร็จ: ${esc(fbErrMsg(e))}</div>`; } };
 };
+
+
+/* ---------- admin: help a facility sign in (status + reset / temporary password) ---------- */
+function helpFindFac(q){ q=String(q||'').trim(); if(!q) return null; const facs=buildMain().facs; const sm=seedMap(); const codeOf=f=>(facUserOf(f.key)||[])[0]||sm[f.key]||f.code||'';
+  const m=/\[(\d{5,9})\]$/.exec(q); if(m) q=m[1];
+  let c=facs.filter(f=>codeOf(f)===q); if(!c.length) c=facs.filter(f=>facLabel(f)===q||f.name===q); if(!c.length) c=facs.filter(f=>facLabel(f).includes(q)||(f.alias||'').includes(q));
+  return {list:c,codeOf}; }
+function helpShow(q){
+  const out=$('#helpOut'); const r=helpFindFac(q); if(!r||!r.list.length){ out.innerHTML='<div class="syncnote off">ไม่พบ รพ.สต. ที่ค้นหา</div>'; return; }
+  if(r.list.length>1){ out.innerHTML=`<div class="syncnote">พบ ${r.list.length} แห่ง เลือกแห่งที่ต้องการ</div><div class="actions" style="margin-top:8px">${r.list.slice(0,12).map(f=>`<button class="btn sm" data-helppick="${esc(r.codeOf(f)||f.key)}">${esc(facLabel(f))}${r.codeOf(f)?' ['+esc(r.codeOf(f))+']':''}</button>`).join('')}</div>`; return; }
+  const f=r.list[0], code=r.codeOf(f); const e=facUserOf(f.key), u=e&&e[1];
+  const st=!code?['neutral','ยังไม่มีรหัสสถานพยาบาลในระบบ']:!u||u.seed?['info','ยังไม่เคยเข้าใช้ · เข้าได้ด้วยรหัสสถานพยาบาล']:u.lockUntil&&new Date(u.lockUntil)>new Date()?['crit','ถูกล็อกชั่วคราว']:u.mustChange?['warn','เคยเข้าครั้งแรกแล้ว แต่ยังไม่ได้ตั้งรหัสผ่านใหม่']:['good','ตั้งรหัสผ่านใหม่แล้ว · ต้องใช้รหัสผ่านที่ตั้งเอง'];
+  out.innerHTML=`<div class="preview">
+    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><b style="font-family:var(--f-display);font-size:17px">${esc(f.name)}</b><div class="hint">${f.tambon?`ต.${esc(f.tambon)} อ.${esc(f.amphoe)} · `:''}ชื่อผู้ใช้ (รหัสสถานพยาบาล): <b class="mono">${esc(code||'—')}</b></div></div><span class="chip ${st[0]}">${st[1]}</span></div>
+    <div class="hint">เข้าใช้ล่าสุด: ${u&&u.last?thDate(u.last):'—'}${u&&u.changed?` · เปลี่ยนรหัสผ่านเมื่อ ${thDate(u.changed)}`:''}</div>
+    ${code?`<div class="bkgrid" style="margin-top:4px">
+      <div class="bkcard"><h3>รีเซ็ตเป็นรหัสสถานพยาบาล</h3><p>รพ.สต. เข้าด้วย ${esc(code)} / ${esc(code)} แล้วระบบจะให้ตั้งรหัสผ่านใหม่</p><button class="btn primary" id="helpReset" type="button">รีเซ็ตรหัสผ่าน</button></div>
+      <div class="bkcard"><h3>ตั้งรหัสผ่านชั่วคราว</h3><p>กำหนดรหัสผ่านให้เอง (อย่างน้อย 8 ตัว) แจ้ง รพ.สต. ทางโทรศัพท์หรือ LINE แล้วระบบจะให้ตั้งใหม่เมื่อเข้าใช้</p><div class="filters" style="margin:0"><input id="helpTmp" placeholder="เช่น Sakon2569" minlength="8" aria-label="รหัสผ่านชั่วคราว"><button class="btn" id="helpTmpGo" type="button">ตั้งรหัสชั่วคราว</button></div></div>
+    </div>`:`<div class="hint">กรอกรหัสสถานพยาบาลในตาราง “บัญชี รพ.สต.” ด้านล่างก่อน</div>`}
+    <div id="helpDone"></div></div>`;
+  const done=(user,pw)=>{ const msg=`เข้าระบบสอบเทียบเครื่องมือแพทย์: ชื่อผู้ใช้ ${user} รหัสผ่าน ${pw} (เข้าแล้วระบบจะให้ตั้งรหัสผ่านใหม่)`; $('#helpDone').innerHTML=`<div class="syncnote ok" style="margin-top:6px">เรียบร้อย · แจ้ง ${esc(f.name)} ว่า <b>ชื่อผู้ใช้ ${esc(user)}</b> · <b>รหัสผ่าน ${esc(pw)}</b> <button class="btn sm" id="helpCopy" type="button" style="margin-left:6px">คัดลอกข้อความ</button></div>`; $('#helpCopy').onclick=()=>{ navigator.clipboard&&navigator.clipboard.writeText(msg).then(()=>toast('คัดลอกแล้ว'),()=>toast(msg)); }; renderUsers(); };
+  if(!code) return;
+  $('#helpReset').onclick=async()=>{ const b=$('#helpReset'); b.disabled=true; b.textContent='กำลังรีเซ็ต…';
+    try{ if(store.mode==='fb'){ if(!fbCodes[code]) await fb.db.ref('calib/codes/'+code).set({fk:f.key,gen:'0'}); else await fbResetFac(code); }
+      else { const c=await mkCred(code); await saveUsers(us=>{ us[code]={...(us[code]||{role:'fac',facKey:f.key}),...c,mustChange:true,fails:0,lockUntil:null,changed:null}; }); }
+      logAct('รีเซ็ตรหัสผ่าน รพ.สต.',code); done(code,code); }catch(err){ toast(fbErrMsg(err)); } finally{ b.disabled=false; b.textContent='รีเซ็ตรหัสผ่าน'; } };
+  $('#helpTmpGo').onclick=async()=>{ const pw=$('#helpTmp').value.trim(); if(pw.length<8) return toast('รหัสผ่านชั่วคราวต้องมีอย่างน้อย 8 ตัวอักษร'); if(pw===code) return toast('ใช้ปุ่มรีเซ็ตด้านซ้ายแทน');
+    const b=$('#helpTmpGo'); b.disabled=true; b.textContent='กำลังตั้ง…';
+    try{ if(store.mode==='fb') await fbSetTempPw(code,f.key,pw); else { const c=await mkCred(pw); await saveUsers(us=>{ us[code]={...(us[code]||{role:'fac',facKey:f.key}),role:'fac',facKey:f.key,...c,mustChange:true,fails:0,lockUntil:null}; }); }
+      logAct('ตั้งรหัสผ่านชั่วคราว รพ.สต.',code); done(code,pw); }catch(err){ toast(fbErrMsg(err)); } finally{ b.disabled=false; b.textContent='ตั้งรหัสชั่วคราว'; } };
+}
+async function fbSetTempPw(code,fk,pw){
+  const cur=fbCodes[code]; let gen=(+((cur&&cur.gen)||0))+1;
+  const app2=firebase.apps.find(a=>a.name==='second')||firebase.initializeApp(FBCFG,'second'); const a2=app2.auth(); try{ await a2.setPersistence(firebase.auth.Auth.Persistence.NONE); }catch(e){}
+  let cred=null; for(let i=0;i<6&&!cred;i++){ try{ cred=await a2.createUserWithEmailAndPassword(fbEmailFac(code,String(gen)),fbPw(pw)); }catch(e){ if(e.code==='auth/email-already-in-use') gen++; else throw e; } }
+  if(!cred) throw new Error('สร้างบัญชีชั่วคราวไม่สำเร็จ ลองใช้ปุ่มรีเซ็ตแทน');
+  const uid=cred.user.uid; await a2.signOut().catch(()=>{});
+  await fbDropFacUsers(fk);
+  await fb.db.ref('calib/codes/'+code).set({fk,gen:String(gen)});
+  await fb.db.ref('calib/users/'+uid).set({role:'fac',facKey:fk,user:code,gen:String(gen),mustChange:true,at:Date.now()});
+}
+$('#helpGo').onclick=()=>helpShow($('#helpFind').value);
+$('#helpFind').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); helpShow($('#helpFind').value); } });
+$('#helpFind').addEventListener('input',()=>{ const v=$('#helpFind').value.trim(); if(/\[\d{5,9}\]$/.test(v)||/^\d{5}$/.test(v)) helpShow(v); });
+$('#helpOut').addEventListener('click',e=>{ const b=e.target.closest('[data-helppick]'); if(b) helpShow(b.dataset.helppick); });
 
 /* ---------- Google Drive (Apps Script) connection settings ---------- */
 async function gasTest(save){
@@ -2187,7 +2240,7 @@ function renderLive(){ renderCapa(); renderOverview(); if(!$('#v-facilities').hi
 let rbT=null; const rebuildSoon=()=>{clearTimeout(rbT); rbT=setTimeout(rebuild,60);};
 
 rebuild(); renderTargets(); dataQuality(); setNotes(); authInit();
-$('#footStamp').textContent='ปรับปรุงระบบ 2 ธ.ค. 2569 · รุ่น 1.4.2';
+$('#footStamp').textContent='ปรับปรุงระบบ 2 ธ.ค. 2569 · รุ่น 1.4.3';
 
 (async()=>{
   const c=window.claude;
