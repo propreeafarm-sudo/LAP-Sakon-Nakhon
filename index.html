@@ -1028,11 +1028,26 @@ function reasonOf(it){ const u=useOf(it), p=it.planAct||'';
 const isCapa=it=>it.st===1||it.st===2||useOf(it)==='broken';
 const isoAddMonths=(iso,m)=>{ const d=new Date(iso+'T00:00:00'); const day=d.getDate(); d.setMonth(d.getMonth()+m); if(d.getDate()!==day) d.setDate(0); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 const thD=iso=>iso?new Date(iso+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}):'';
+const ROUND_DATE_DEFAULT='2026-04-30', ROUND_DATE_OLD='2025-04-30';
+let roundFixDone='';
+async function fixRound2569(){
+  if(!sess||roundFixDone===sess.user||store.mode==='none'||!canWrite) return; roundFixDone=sess.user;
+  try{
+    const c=cfg();
+    if(isAdmin()&&!c.round2569&&(!c.roundDate||c.roundDate<'2026-01-01')) await saveCfg({roundDate:ROUND_DATE_DEFAULT,round2569:new Date().toISOString()});
+    let nDoc=0,nIt=0;
+    for(const [k,d0] of store.inv){ if(!isAdmin()&&k!==sess.facKey) continue; if(!d0||!d0.items) continue;
+      const d=JSON.parse(JSON.stringify(d0)); let ch=false;
+      for(const x of Object.values(d.items)){ if(x&&x.lastCal===ROUND_DATE_OLD){ x.lastCal=ROUND_DATE_DEFAULT; if(['2026-04-29','2026-04-30'].includes(x.dueOverride)) x.dueOverride=''; ch=true; nIt++; } }
+      if(ch){ stamp(d); await putDoc('inv',k,d); nDoc++; } }
+    if(nIt){ logAct('ปรับวันที่สอบเทียบล่าสุดเป็นรอบ 2569',`${nIt} เครื่อง · ${nDoc} แห่ง`); rebuild(); }
+  }catch(e){ console.warn('fixRound2569',e); }
+}
 function lastCalOf(it){
   if(it.lastCal) return {iso:it.lastCal,est:false};
   let y=0; try{ Object.values(certsOf(it)||{}).forEach(c=>{ if(c&&+c.year>y) y=+c.year; }); }catch(e){}
   const m=/^(\d{2})PAO/.exec(it.cert||''); if(m) y=Math.max(y,2000+ +m[1]+543);
-  const rd=(typeof cfg==='function'&&cfg().roundDate)||'';
+  const rd=(typeof cfg==='function'&&cfg().roundDate)||ROUND_DATE_DEFAULT;
   if(rd&&it.st!==3&&(!y||+rd.slice(0,4)+543>=y)) return {iso:rd,est:true};
   if(y&&it.st!==3) return {iso:`${y-543}-04-30`,est:true};
   return null;
@@ -2291,6 +2306,7 @@ async function fbDelAdmin(name){ for(const [uid,u] of Object.entries(fbUsers||{}
 
 /* ---------- render orchestration ---------- */
 function rebuild(){
+  if(sess&&roundFixDone!==sess.user) setTimeout(fixRound2569,5000);
   const main=buildMain(); if(!BASE_S) BASE_S=stats({items:main.items.filter(i=>i.src!=='new'),facs:main.facs.filter(f=>!f.isNew)});
   let ds=ROUND||main;
   if(sess&&sess.role==='fac'){ const f=ds.facs.find(x=>x.key===sess.facKey); ds={...ds,items:ds.items.filter(i=>i.f===f),facs:f?[f]:[],removed:(ds.removed||[]).filter(i=>i.f===f)}; }
@@ -2305,7 +2321,7 @@ function renderLive(){ renderCapa(); renderOverview(); if(!$('#v-facilities').hi
 let rbT=null; const rebuildSoon=()=>{clearTimeout(rbT); rbT=setTimeout(rebuild,60);};
 
 rebuild(); renderTargets(); dataQuality(); setNotes(); authInit();
-$('#footStamp').textContent='ปรับปรุงระบบ 15 ธ.ค. 2569 · รุ่น 1.5.1';
+$('#footStamp').textContent='ปรับปรุงระบบ 15 ธ.ค. 2569 · รุ่น 1.5.2';
 
 (async()=>{
   const c=window.claude;
