@@ -382,7 +382,7 @@ dialog{border-radius:20px}
   </form>
 
   <form class="authcard" id="authLogin" hidden autocomplete="off">
-    <div><h2>เข้าสู่ระบบ</h2><div class="hint">รพ.สต. ใช้รหัสสถานพยาบาล 5 หลักเป็นชื่อผู้ใช้ · กองสาธารณสุขใช้บัญชีผู้ดูแล</div></div>
+    <div><h2>เข้าสู่ระบบ</h2><div class="hint">รพ.สต. ใช้รหัสสถานพยาบาล 5 หลัก เป็นทั้งชื่อผู้ใช้และรหัสผ่าน · กองสาธารณสุขใช้บัญชีผู้ดูแล</div></div>
     <div class="fld"><label for="liUser">ชื่อผู้ใช้ (รหัสสถานพยาบาล)</label><input id="liUser" required inputmode="text" autocapitalize="off"></div>
     <div class="fld"><label for="liPw">รหัสผ่าน</label><input id="liPw" type="password" required></div>
     <div class="pdpa">
@@ -505,7 +505,7 @@ dialog{border-radius:20px}
       <div id="storeNote" class="syncnote" style="margin-top:14px">กำลังเตรียมที่เก็บข้อมูล…</div>
     </div>
 
-    <div class="panel">
+    <div class="panel" data-roles="admin">
       <div class="phead"><div><h2><span class="ico" style="background:var(--t-green);color:var(--i-green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h3M8 12h3M8 16h3M13 8h3M13 12h3M13 16h3"/></svg></span>นำเข้าไฟล์ Excel ของ รพ.สต.</h2><div class="hint">ใช้แบบสำรวจ “รายการวัสดุ/ครุภัณฑ์ทางการแพทย์ที่ต้องตรวจสอบความเที่ยงตรง” ที่ รพ.สต. กรอกกลับมา · ไฟล์เดียวมีหลาย รพ.สต. (หลายแผ่นงาน) ได้</div></div></div>
       <label class="drop" id="svDrop" for="svFile"><b>ลากไฟล์ .xlsx ของ รพ.สต. มาวาง หรือคลิกเพื่อเลือก</b><span class="hint">ระบบจะแสดงตัวอย่างก่อนบันทึก · รายการที่มี “รหัส …” ในหมายเหตุจะอัปเดตเครื่องเดิม ที่เหลือเพิ่มเป็นเครื่องใหม่สถานะ “รอสอบเทียบ”</span><input type="file" id="svFile" accept=".xlsx" hidden></label>
       <div id="svPreview" style="margin-top:14px" hidden></div>
@@ -593,14 +593,14 @@ dialog{border-radius:20px}
     </div>
 
     <div class="panel">
-      <div class="phead"><div><h2>บัญชี รพ.สต.</h2><div class="hint">ชื่อผู้ใช้และรหัสผ่านเริ่มต้น = รหัสสถานพยาบาล 5 หลัก · กรอกทีละแห่งหรือนำเข้าจาก Excel</div></div><span class="count" id="usrCount"></span></div>
+      <div class="phead"><div><h2>บัญชี รพ.สต.</h2><div class="hint">ชื่อผู้ใช้และรหัสผ่าน = รหัสสถานพยาบาล 5 หลัก (ไม่ต้องเปลี่ยน) · กรอกทีละแห่งหรือนำเข้าจาก Excel</div></div><span class="count" id="usrCount"></span></div>
       <div class="filters">
         <input type="search" id="usrSearch" placeholder="ค้นหาชื่อ รพ.สต. หรือรหัส" aria-label="ค้นหาบัญชี">
         <button class="btn" id="usrTpl">ดาวน์โหลดแบบกรอกรหัส (.xlsx)</button>
         <label class="btn" for="usrFile">นำเข้ารหัสจาก Excel</label><input type="file" id="usrFile" accept=".xlsx" hidden>
         <button class="btn primary" id="usrSaveAll">บันทึกรหัสที่กรอก</button>
       </div>
-      <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:12px"><input type="checkbox" id="cfgForce" class="rowsel"> บังคับให้ รพ.สต. เปลี่ยนรหัสผ่านเมื่อเข้าใช้ครั้งแรก (แนะนำ เพราะรหัสสถานพยาบาลเป็นข้อมูลสาธารณะ)</label>
+      <label hidden style="display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:12px"><input type="checkbox" id="cfgForce" class="rowsel"> บังคับให้ รพ.สต. เปลี่ยนรหัสผ่านเมื่อเข้าใช้ครั้งแรก (แนะนำ เพราะรหัสสถานพยาบาลเป็นข้อมูลสาธารณะ)</label>
       <div class="bulkbar" id="codeCheckBar" data-roles="admin" style="margin-bottom:12px"><b>ตรวจสอบรหัสสถานพยาบาล</b><span class="hint">เทียบรหัสในฐานข้อมูลกับรายชื่อทางการ 149 แห่ง (ชื่อซ้ำแยกด้วยตำบล/อำเภอ)</span><button class="btn sm primary" id="codeCheck" type="button">ตรวจสอบตอนนี้</button></div>
       <div id="codeCheckOut" style="margin-bottom:12px" hidden></div>
       <div id="usrMsg" class="hint" style="margin-bottom:10px"></div>
@@ -773,7 +773,7 @@ dialog{border-radius:20px}
           <label style="display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="bkWithFiles" class="rowsel"> รวมไฟล์ใบ cer ที่เก็บในฐานข้อมูล (ไฟล์จะใหญ่ขึ้น)</label>
           <button class="btn primary" id="bkOut">ดาวน์โหลดไฟล์สำรอง (.json)</button></div>
         <div class="bkcard"><h3>สำรองไป Google Drive</h3><p>เก็บในโฟลเดอร์ “สำรองข้อมูลระบบ” ของบัญชี Google ที่เชื่อมไว้ในแท็บใบ cer เก็บย้อนหลัง 60 ชุดล่าสุด</p>
-          <label style="display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="bkAuto" class="rowsel"> สำรองอัตโนมัติทุก 7 วัน เมื่อผู้ดูแลเปิดระบบ</label>
+          <label style="display:flex;gap:8px;align-items:center;font-size:13.5px"><input type="checkbox" id="bkAuto" class="rowsel"> สำรองอัตโนมัติทุกวัน เมื่อผู้ดูแลเปิดระบบ</label>
           <button class="btn" id="bkDrive">สำรองไป Google Drive ตอนนี้</button><div id="bkDriveNote" class="hint"></div></div>
         <div class="bkcard"><h3>กู้คืนข้อมูล</h3><p>เลือกไฟล์สำรอง หรือเลือกชุดจาก Google Drive ระบบจะสำรองข้อมูลปัจจุบันให้อัตโนมัติก่อนกู้คืนทุกครั้ง</p>
           <div class="actions"><label class="btn" for="bkIn">เลือกไฟล์สำรอง (.json)</label><input type="file" id="bkIn" accept=".json,application/json" hidden><button class="btn" id="bkList">ดูชุดสำรองใน Drive</button></div></div>
@@ -1011,6 +1011,7 @@ function resolveType(typeByName,name){
 function mkItem(fac,t,o){ return {id:o.id,t,f:fac,st:+o.st||0,brand:o.brand||'',model:o.model||'',sn:o.sn||'',cert:o.cert||'',remark:o.remark||'',assetNo:o.assetNo||'',acquired:o.acquired||'',budget:o.budget||'',note:o.note||'',src:o.src||'base',removed:o.removed||null,use:o.use||'',planAct:o.planAct||'',planFrom:o.planFrom||'',buyYear:o.buyYear||'',lastCal:o.lastCal||'',calInt:+o.calInt||12,dueOverride:o.dueOverride||''}; }
 const USE={good:['ใช้งานได้ดี','good'],broken:['ชำรุด','serious'],dispose:['รอจำหน่าย','neutral']};
 const useOf=it=>it.use||(it.st===2?'broken':'good');
+const isCapa=it=>it.st===1||it.st===2||useOf(it)==='broken';
 const isoAddMonths=(iso,m)=>{ const d=new Date(iso+'T00:00:00'); const day=d.getDate(); d.setMonth(d.getMonth()+m); if(d.getDate()!==day) d.setDate(0); return d.toISOString().slice(0,10); };
 const thD=iso=>iso?new Date(iso+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}):'';
 function lastCalOf(it){
@@ -1066,7 +1067,8 @@ function stats(ds){
   s.nFac=s.byFac.length; s.clean=s.byFac.filter(f=>f.total>0&&f.fail===0&&f.pending===0).length;
   const lab=ds.items.filter(it=>it.t.cat.startsWith('ชันสูตร')&&(it.st===0||it.st===1)); s.labN=lab.length; s.labPass=lab.filter(it=>it.st===0).length;
   const hi=ds.items.filter(it=>it.t.risk==='สูง'); s.hiN=hi.length; s.hiFail=hi.filter(it=>it.st===1||it.st===2).length;
-  s.capaItems=ds.items.filter(it=>it.st===1||it.st===2).sort((a,b)=>RISKORD[a.t.risk]-RISKORD[b.t.risk]||a.f.zone-b.f.zone||a.f.name.localeCompare(b.f.name,'th'));
+  s.brokenUse=ds.items.filter(it=>useOf(it)==='broken').length;
+  s.capaItems=ds.items.filter(isCapa).sort((a,b)=>RISKORD[a.t.risk]-RISKORD[b.t.risk]||a.f.zone-b.f.zone||a.f.name.localeCompare(b.f.name,'th'));
   return s;
 }
 function capaOf(id){return store.capa.get(docId(id))||{status:'open',note:''};}
@@ -1107,7 +1109,7 @@ function renderOverview(){
   const k=[
     ['k-blue',IC.box,'เครื่องมือทั้งหมด',fmt(s.total),`${fmt(s.nFac)} หน่วยบริการ · ${s.byType.length} ประเภท`],
     ['k-teal',IC.check,'ครอบคลุมการสอบเทียบ',s.coverage.toFixed(2)+'%',`${fmt(s.calibrated)} จาก ${fmt(s.total)} เครื่อง`],
-    ['k-red',IC.wrench,'ต้องแก้ไข',fmt(s.fail)+' เครื่อง',`ปิดงานแล้ว ${fmt(cs.closed)} (${pct(cs.closed,cs.n,0)}%)`],
+    ['k-red',IC.wrench,'ต้องติดตามแก้ไข',fmt(s.capaItems.length)+' เครื่อง',`ไม่ผ่าน/ชำรุดจากสอบเทียบ ${fmt(s.fail)} · แจ้งชำรุดจากทะเบียน ${fmt(s.capaItems.length-s.fail)} · ปิดงาน ${fmt(cs.closed)}`],
     ['k-green',IC.home,'รพ.สต. ผ่านทุกเครื่อง',fmt(s.clean)+' แห่ง',`${pct(s.clean,s.nFac,1)}% ของทั้งหมด`],
     ['k-violet',IC.flask,'เครื่องชันสูตร (POCT) ผ่าน',pct(s.labPass,s.labN,2)+'%',`DTX · Hct · กล้องจุลทรรศน์ ${fmt(s.labN)} เครื่อง`],
     ['k-orange',IC.heart,'เครื่องเสี่ยงสูงไม่ผ่าน',fmt(s.hiFail)+' เครื่อง',`จาก ${fmt(s.hiN)} เครื่อง (AED, O₂, Suction ฯลฯ)`],
@@ -1149,7 +1151,7 @@ function renderOverview(){
 
 /* ---------- facilities ---------- */
 let facSort={k:'fail',d:-1}, facFilter='all';
-function facRows(){ return S.byFac.map(f=>({f,name:f.key.name,zone:f.key.zone,amphoe:ampOf(f.key),total:f.total,fail:f.fail,pending:f.pending,pct:f.pct,open:f.items.filter(it=>(it.st===1||it.st===2)&&!CAPAK[capaOf(it.id).status]?.closed).length,broken:f.items.filter(it=>useOf(it)!=='good').length,overdue:f.items.filter(it=>dueInfo(it).state==='over').length})); }
+function facRows(){ return S.byFac.map(f=>({f,name:f.key.name,zone:f.key.zone,amphoe:ampOf(f.key),total:f.total,fail:f.fail,pending:f.pending,pct:f.pct,open:f.items.filter(it=>isCapa(it)&&!CAPAK[capaOf(it.id).status]?.closed).length,broken:f.items.filter(it=>useOf(it)!=='good').length,overdue:f.items.filter(it=>dueInfo(it).state==='over').length})); }
 function renderFacilities(){
   const q=$('#facSearch').value.trim(), z=$('#facZone').value;
   let rows=facRows().filter(r=>(!q||r.name.includes(q))&&(!z||r.amphoe===z)&&(facFilter==='all'||(facFilter==='issue'?r.fail>0:(r.fail===0&&r.total>0))));
@@ -1174,7 +1176,7 @@ function openFac(fk){
   $('#dlgTitle').textContent=f.key.name;
   $('#dlgSub').textContent=`ผ่าน ${f.pass} · ไม่ผ่าน ${f.oor} · ชำรุด ${f.def}${f.pending?' · รอสอบเทียบ '+f.pending:''} · ร้อยละผ่าน ${f.pct.toFixed(1)}%`;
   const its=[...f.items].sort((a,b)=>(b.st%3)-(a.st%3)||a.t.name.localeCompare(b.t.name,'th'));
-  $('#dlgTable tbody').innerHTML=its.map(it=>{const [l,c]=STL[it.st]; const cs=(it.st===1||it.st===2)?CAPAK[capaOf(it.id).status]:null; return `<tr><td class="mono">${esc(it.id)}</td><td>${esc(it.t.name)}</td><td class="hint">${esc([it.brand,it.model,it.sn&&('S/N '+it.sn)].filter(Boolean).join(' · ')||'—')}</td><td><span class="chip ${c}">${l}</span>${cs?` <span class="chip ${cs.c} plain">${cs.l}</span>`:''}</td><td>${esc(it.remark)}</td></tr>`}).join('')||'<tr><td colspan="5" class="hint">ยังไม่มีรายการเครื่องมือ</td></tr>';
+  $('#dlgTable tbody').innerHTML=its.map(it=>{const [l,c]=STL[it.st]; const cs=isCapa(it)?CAPAK[capaOf(it.id).status]:null; return `<tr><td class="mono">${esc(it.id)}</td><td>${esc(it.t.name)}</td><td class="hint">${esc([it.brand,it.model,it.sn&&('S/N '+it.sn)].filter(Boolean).join(' · ')||'—')}</td><td><span class="chip ${c}">${l}</span>${cs?` <span class="chip ${cs.c} plain">${cs.l}</span>`:''}</td><td>${esc(it.remark)}</td></tr>`}).join('')||'<tr><td colspan="5" class="hint">ยังไม่มีรายการเครื่องมือ</td></tr>';
   $('#dlgEdit').hidden=!!ROUND;
   openDlg($('#dlg'));
 }
@@ -1393,7 +1395,7 @@ function renderCapa(){
   $('#capaTable tbody').innerHTML=rows.map((it,n)=>{const c=capaOf(it.id); const cs=CAPAK[c.status]||CAPA[0];
     const who=c.at?`<div class="who">${esc(c.by||'')}${c.by?' · ':''}${thDate(c.at)}</div>`:'';
     const pwho=c.planAt?`<div class="who">${esc(c.planBy||'')}${c.planBy?' · ':''}${thDate(c.planAt)}</div>`:'';
-    return `<tr><td class="num hint">${n+1}</td><td><b>${esc(it.f.name)}</b> <span class="hint">${it.f.amphoe?'อ.'+esc(it.f.amphoe):''}</span><div>${esc(it.t.name)}</div><div class="mono hint">${esc(it.id)}</div></td><td>${it.st===2?'<span class="chip serious">ชำรุด</span> ':''}${esc(it.remark)||'—'}</td><td><span class="tag ${it.t.risk==='สูง'?'p1':it.t.risk==='กลาง'?'p2':''}">${it.t.risk==='สูง'?'เร่งด่วน':it.t.risk==='กลาง'?'ปานกลาง':'ต่ำ'}</span></td>
+    return `<tr><td class="num hint">${n+1}</td><td><b>${esc(it.f.name)}</b> <span class="hint">${it.f.amphoe?'อ.'+esc(it.f.amphoe):''}</span><div>${esc(it.t.name)}</div><div class="mono hint">${esc(it.id)}</div></td><td>${it.st===2?'<span class="chip serious">ชำรุด</span> ':it.st===1?'<span class="chip crit">สอบเทียบไม่ผ่าน</span> ':''}${it.st!==2&&useOf(it)==='broken'?'<span class="chip serious">แจ้งชำรุดจากทะเบียน</span> ':''}${esc(it.remark)||''}${planText(it)?`<div class="plan" style="margin-top:4px">แผน: ${planText(it)}</div>`:''}${!it.remark&&!planText(it)&&it.st!==1&&it.st!==2&&useOf(it)!=='broken'?'—':''}</td><td><span class="tag ${it.t.risk==='สูง'?'p1':it.t.risk==='กลาง'?'p2':''}">${it.t.risk==='สูง'?'เร่งด่วน':it.t.risk==='กลาง'?'ปานกลาง':'ต่ำ'}</span></td>
     <td><div class="stack"><select class="planin capa-plan" data-id="${esc(it.id)}" aria-label="แนวทางแก้ไข ${esc(it.id)}" ${can?'':'disabled'}><option value="">— ยังไม่ระบุ —</option>${PLANS.map(p=>`<option ${c.plan===p?'selected':''}>${p}</option>`).join('')}</select><input class="planin capa-plannote" data-id="${esc(it.id)}" value="${esc(c.planNote||'')}" placeholder="รายละเอียด / กำหนดแล้วเสร็จ" aria-label="รายละเอียดแนวทาง ${esc(it.id)}" ${can?'':'disabled'}>${pwho}</div></td>
     <td><div class="stack">${adm?`<select class="capa-status" data-id="${esc(it.id)}" aria-label="สถานะการแก้ไข ${esc(it.id)}" ${can?'':'disabled'}>${CAPA.map(o=>`<option value="${o.k}" ${o.k===c.status?'selected':''}>${o.l}</option>`).join('')}</select><input class="note-in" data-id="${esc(it.id)}" value="${esc(c.note||'')}" placeholder="บันทึกของกองสาธารณสุข" aria-label="บันทึก ${esc(it.id)}" ${can?'':'disabled'}>`:`<span><span class="chip ${cs.c}">${cs.l}</span></span>${c.note?`<div class="hint">กองสาธารณสุข: ${esc(c.note)}</div>`:''}`}${who}</div></td></tr>`;}).join('')||'<tr><td colspan="6" class="hint">ไม่มีเครื่องที่ต้องแก้ไข</td></tr>';
 }
@@ -1500,7 +1502,7 @@ async function exportSummary(){
   simpleSheet(wb,'รายโซน',['โซน','จำนวน รพ.สต.','เครื่องมือ','ผ่าน','ไม่ผ่าน','ชำรุด','รอสอบเทียบ','ร้อยละผ่าน'],[...s.byZone].sort((a,b)=>a.key-b.key).map(z=>[z.key||'รับโอนใหม่',new Set(z.items.map(i=>i.f)).size,z.total,z.pass,z.oor,z.def,z.pending,+z.pct.toFixed(2)]),[12,14,12,10,10,10,12,12]);
   simpleSheet(wb,'รายกลุ่มงาน',['กลุ่มงาน','เครื่องมือ','ผ่าน','ไม่ผ่าน','ชำรุด','อัตราไม่ผ่าน (%)'],[...s.byCat].sort((a,b)=>b.rate-a.rate).map(c=>[c.key,c.total,c.pass,c.oor,c.def,+c.rate.toFixed(2)]),[32,12,10,10,10,16]);
   simpleSheet(wb,'รายประเภท',['ประเภทเครื่องมือ','กลุ่มงาน','ความเสี่ยง','เครื่องมือ','ไม่ผ่าน','ชำรุด','อัตราไม่ผ่าน (%)'],[...s.byType].sort((a,b)=>b.fail-a.fail||b.total-a.total).map(t=>[t.key.name,t.key.cat,t.key.risk,t.total,t.oor,t.def,+t.rate.toFixed(2)]),[44,28,10,12,10,10,16]);
-  simpleSheet(wb,'รายหน่วยบริการ',['โซน','รพ.สต.','เครื่องมือ','ผ่าน','ไม่ผ่าน','ชำรุด','รอสอบเทียบ','ร้อยละผ่าน','ค้างแก้ไข'],[...s.byFac].sort((a,b)=>(a.key.zone||99)-(b.key.zone||99)||a.key.name.localeCompare(b.key.name,'th')).map(f=>[f.key.zone||'ใหม่',f.key.name,f.total,f.pass,f.oor,f.def,f.pending,+f.pct.toFixed(2),f.items.filter(it=>(it.st===1||it.st===2)&&!CAPAK[capaOf(it.id).status].closed).length]),[8,30,12,10,10,10,12,12,12]);
+  simpleSheet(wb,'รายหน่วยบริการ',['โซน','รพ.สต.','เครื่องมือ','ผ่าน','ไม่ผ่าน','ชำรุด','รอสอบเทียบ','ร้อยละผ่าน','ค้างแก้ไข'],[...s.byFac].sort((a,b)=>(a.key.zone||99)-(b.key.zone||99)||a.key.name.localeCompare(b.key.name,'th')).map(f=>[f.key.zone||'ใหม่',f.key.name,f.total,f.pass,f.oor,f.def,f.pending,+f.pct.toFixed(2),f.items.filter(it=>isCapa(it)&&!CAPAK[capaOf(it.id).status].closed).length]),[8,30,12,10,10,10,12,12,12]);
   await saveWb(wb,`สรุปผลสอบเทียบเครื่องมือแพทย์.xlsx`);
 }
 $$('[data-exp]').forEach(b=>b.onclick=async()=>{b.disabled=true; const t=b.textContent; b.textContent='กำลังสร้างไฟล์…'; try{ const k=b.dataset.exp; if(k==='survey') await exportSurvey(); else if(k==='capa') await exportCapa(); else if(k==='register') await exportRegister(); else await exportSummary(); }catch(e){ toast('สร้างไฟล์ไม่สำเร็จ: '+(e&&e.message||e)); } finally{ b.disabled=false; b.textContent=t; }});
@@ -1576,7 +1578,7 @@ $('#logExport').onclick=async()=>{ const wb=new ExcelJS.Workbook(); simpleSheet(
 /* ---------- accounts & login ---------- */
 const acctDoc=()=>store.acct.get('all')||{users:{}};
 const users=()=>store.mode==='fb'?fbUsersMap():(acctDoc().users||{});
-const cfg=()=>{ const c=store.cfg.get('main')||{}; return {forceChange:true,...c,surveys:{...autoYears(),...(c.surveys||{})}}; };
+const cfg=()=>{ const c=store.cfg.get('main')||{}; return {...c,forceChange:false,surveys:{...autoYears(),...(c.surveys||{})}}; };
 const fyNow=()=>{ const d=new Date(); return d.getFullYear()+543+(d.getMonth()>=9?1:0); };
 function autoYears(){ const o={}; for(let y=2570;y<=Math.max(2570,fyNow()+1);y++) o[y]={open:true,deadline:''}; return o; }
 function saveCfg(patch){ return putDoc('cfg','main',stamp({...cfg(),...patch})); }
@@ -1624,7 +1626,7 @@ $('#authLogin').addEventListener('submit',async e=>{
   const h=await hashPw(pw,u.salt);
   if(h!==u.hash){ const fails=(u.fails||0)+1; const lock=fails>=5; await saveUsers(us=>{ if(us[name]){ us[name].fails=lock?0:fails; if(lock) us[name].lockUntil=new Date(Date.now()+15*60000).toISOString(); } }).catch(()=>{}); logAct('เข้าสู่ระบบไม่สำเร็จ',name+(lock?' (ล็อก 15 นาที)':'')); return setErr('#liErr',lock?'ใส่รหัสผิด 5 ครั้ง บัญชีถูกล็อก 15 นาที':bad+` (เหลือ ${5-fails} ครั้ง)`); }
   $('#liPw').value='';
-  if(u.mustChange){ pendingUser=name; $('#chHint').textContent='เข้าใช้ครั้งแรกต้องเปลี่ยนรหัสผ่าน เพราะรหัสสถานพยาบาลเป็นข้อมูลที่บุคคลทั่วไปค้นหาได้'; showAuth('authChange'); return; }
+  if(u.mustChange&&u.role!=='fac'){ pendingUser=name; $('#chHint').textContent='เข้าใช้ครั้งแรกต้องเปลี่ยนรหัสผ่าน เพราะรหัสสถานพยาบาลเป็นข้อมูลที่บุคคลทั่วไปค้นหาได้'; showAuth('authChange'); return; }
   await saveUsers(us=>{ if(us[name]){ us[name].fails=0; us[name].lockUntil=null; us[name].last=new Date().toISOString(); } }).catch(()=>{});
   startSession(name,u.role,u.facKey||null); logAct('เข้าสู่ระบบ'); enterApp();
 });
@@ -1648,6 +1650,7 @@ function enterApp(){
   const role=sess.role; $$('[data-roles]').forEach(el=>el.hidden=!el.dataset.roles.split(',').includes(role));
   let nameTxt='กองสาธารณสุข อบจ.สกลนคร';
   if(role==='fac'){ invFacKey=sess.facKey; ROUND=null; const f=BASE_FACS.find(x=>x.key===sess.facKey)||{name:store.inv.get(sess.facKey)?.name||'รพ.สต.'}; nameTxt=f.name+(f.amphoe?` · อ.${f.amphoe}`:''); }
+  $('#ucPw').hidden=role==='fac';
   $('#ucName').textContent=nameTxt; $('#ucRole').textContent=(role==='admin'?'ผู้ดูแลระบบ':'ผู้ใช้ระดับ รพ.สต.')+' · '+sess.user; $('#userChip').hidden=false;
   $('nav.tabs [data-tab="overview"] .tl').textContent=role==='fac'?'ภาพรวม รพ.สต.':'ภาพรวมผู้บริหาร';
   armIdle(); rebuild();
@@ -1998,7 +2001,7 @@ $('#bkList').onclick=async()=>{ const w=$('#bkDriveWrap'); w.hidden=false; $('#b
   try{ const j=await gasCall({action:'listBackups'}); $('#bkDriveTable tbody').innerHTML=(j.items||[]).map(x=>`<tr><td>${esc(x.name)}</td><td class="hint">${thDate(x.at)}</td><td class="r num">${(x.size/1024).toFixed(0)} KB</td><td><button class="btn sm" data-bkid="${esc(x.id)}" data-bkname="${esc(x.name)}">กู้คืนชุดนี้</button></td></tr>`).join('')||'<tr><td colspan="4" class="hint">ยังไม่มีชุดสำรองใน Drive</td></tr>'; }
   catch(e){ $('#bkDriveTable tbody').innerHTML=`<tr><td colspan="4" class="hint">${esc(e.message||String(e))}</td></tr>`; } };
 $('#bkDriveTable tbody').addEventListener('click',async e=>{ const b=e.target.closest('[data-bkid]'); if(!b) return; b.disabled=true; b.textContent='กำลังโหลด…'; try{ const j=await gasCall({action:'getBackup',id:b.dataset.bkid}); bkShowPreview(JSON.parse(j.json),'Google Drive · '+b.dataset.bkname); $('#bkPreview').scrollIntoView({behavior:'smooth',block:'center'}); }catch(err){ toast(err.message||String(err)); } finally{ b.disabled=false; b.textContent='กู้คืนชุดนี้'; } });
-setInterval(()=>{ if(!sess||!isAdmin()||store.mode!=='fb'||!gasUrl()||cfg().autoBackup===false||bkBusy) return; const lb=cfg().lastBackup; if(lb&&(Date.now()-new Date(lb.at))<7*864e5) return; bkToDrive(true); },60000);
+setInterval(()=>{ if(!sess||!isAdmin()||store.mode!=='fb'||!gasUrl()||cfg().autoBackup===false||bkBusy) return; const lb=cfg().lastBackup; if(lb&&(Date.now()-new Date(lb.at))<864e5) return; bkToDrive(true); },60000);
 
 
 /* ---------- check & repair facility codes against the official list ---------- */
@@ -2014,7 +2017,7 @@ function codeAudit(){
 $('#codeCheck').onclick=()=>{
   const out=$('#codeCheckOut'); out.hidden=false; const iss=codeAudit();
   if(!iss.length){ out.innerHTML=`<div class="syncnote ok">รหัสสถานพยาบาลถูกต้องครบ ${Object.keys(SEEDC).length} แห่ง ไม่มีรหัสผูกผิดแห่ง</div>`; return; }
-  out.innerHTML=`<div class="preview"><b>พบ ${iss.length} จุดที่ไม่ตรงกับรายชื่อทางการ</b><ul class="dq">${iss.map(i=>`<li>${esc(i.txt)}</li>`).join('')}</ul><div class="hint">กดซ่อมเพื่อผูกรหัสให้ถูกแห่ง รพ.สต. ที่ได้รับผลกระทบจะเข้าใหม่ด้วยรหัสสถานพยาบาลเป็นทั้งชื่อผู้ใช้และรหัสผ่าน แล้วตั้งรหัสผ่านใหม่</div><div class="actions"><button class="btn danger" id="codeFix" type="button">ซ่อมให้ถูกต้อง</button></div></div>`;
+  out.innerHTML=`<div class="preview"><b>พบ ${iss.length} จุดที่ไม่ตรงกับรายชื่อทางการ</b><ul class="dq">${iss.map(i=>`<li>${esc(i.txt)}</li>`).join('')}</ul><div class="hint">กดซ่อมเพื่อผูกรหัสให้ถูกแห่ง รพ.สต. ที่ได้รับผลกระทบจะเข้าใหม่ด้วยรหัสสถานพยาบาลเป็นทั้งชื่อผู้ใช้และรหัสผ่าน</div><div class="actions"><button class="btn danger" id="codeFix" type="button">ซ่อมให้ถูกต้อง</button></div></div>`;
   $('#codeFix').onclick=async()=>{ const b=$('#codeFix'); if(b.dataset.armed!=='1'){ b.dataset.armed='1'; b.textContent='กดอีกครั้งเพื่อยืนยัน'; return; } b.disabled=true; b.textContent='กำลังซ่อม…';
     try{ let n=0;
       if(store.mode==='fb'){
@@ -2035,13 +2038,12 @@ function helpShow(q){
   const out=$('#helpOut'); const r=helpFindFac(q); if(!r||!r.list.length){ out.innerHTML='<div class="syncnote off">ไม่พบ รพ.สต. ที่ค้นหา</div>'; return; }
   if(r.list.length>1){ out.innerHTML=`<div class="syncnote">พบ ${r.list.length} แห่ง เลือกแห่งที่ต้องการ</div><div class="actions" style="margin-top:8px">${r.list.slice(0,12).map(f=>`<button class="btn sm" data-helppick="${esc(r.codeOf(f)||f.key)}">${esc(facLabel(f))}${r.codeOf(f)?' ['+esc(r.codeOf(f))+']':''}</button>`).join('')}</div>`; return; }
   const f=r.list[0], code=r.codeOf(f); const e=facUserOf(f.key), u=e&&e[1];
-  const st=!code?['neutral','ยังไม่มีรหัสสถานพยาบาลในระบบ']:!u||u.seed?['info','ยังไม่เคยเข้าใช้ · เข้าได้ด้วยรหัสสถานพยาบาล']:u.lockUntil&&new Date(u.lockUntil)>new Date()?['crit','ถูกล็อกชั่วคราว']:u.mustChange?['warn','เคยเข้าครั้งแรกแล้ว แต่ยังไม่ได้ตั้งรหัสผ่านใหม่']:['good','ตั้งรหัสผ่านใหม่แล้ว · ต้องใช้รหัสผ่านที่ตั้งเอง'];
+  const st=!code?['neutral','ยังไม่มีรหัสสถานพยาบาลในระบบ']:u&&!u.seed&&!(u.lockUntil&&new Date(u.lockUntil)>new Date())?['good','เข้าด้วยรหัสสถานพยาบาลได้ · หากเข้าไม่ได้ให้กดรีเซ็ต']:!u||u.seed?['info','ยังไม่เคยเข้าใช้ · เข้าได้ด้วยรหัสสถานพยาบาล']:u.lockUntil&&new Date(u.lockUntil)>new Date()?['crit','ถูกล็อกชั่วคราว']:u.mustChange?['warn','เคยเข้าครั้งแรกแล้ว แต่ยังไม่ได้ตั้งรหัสผ่านใหม่']:['good','ตั้งรหัสผ่านใหม่แล้ว · ต้องใช้รหัสผ่านที่ตั้งเอง'];
   out.innerHTML=`<div class="preview">
     <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><b style="font-family:var(--f-display);font-size:17px">${esc(f.name)}</b><div class="hint">${f.tambon?`ต.${esc(f.tambon)} อ.${esc(f.amphoe)} · `:''}ชื่อผู้ใช้ (รหัสสถานพยาบาล): <b class="mono">${esc(code||'—')}</b></div></div><span class="chip ${st[0]}">${st[1]}</span></div>
     <div class="hint">เข้าใช้ล่าสุด: ${u&&u.last?thDate(u.last):'—'}${u&&u.changed?` · เปลี่ยนรหัสผ่านเมื่อ ${thDate(u.changed)}`:''}</div>
     ${code?`<div class="bkgrid" style="margin-top:4px">
-      <div class="bkcard"><h3>รีเซ็ตเป็นรหัสสถานพยาบาล</h3><p>รพ.สต. เข้าด้วย ${esc(code)} / ${esc(code)} แล้วระบบจะให้ตั้งรหัสผ่านใหม่</p><button class="btn primary" id="helpReset" type="button">รีเซ็ตรหัสผ่าน</button></div>
-      <div class="bkcard"><h3>ตั้งรหัสผ่านชั่วคราว</h3><p>กำหนดรหัสผ่านให้เอง (อย่างน้อย 8 ตัว) แจ้ง รพ.สต. ทางโทรศัพท์หรือ LINE แล้วระบบจะให้ตั้งใหม่เมื่อเข้าใช้</p><div class="filters" style="margin:0"><input id="helpTmp" placeholder="เช่น Sakon2569" minlength="8" aria-label="รหัสผ่านชั่วคราว"><button class="btn" id="helpTmpGo" type="button">ตั้งรหัสชั่วคราว</button></div></div>
+      <div class="bkcard"><h3>รีเซ็ตเป็นรหัสสถานพยาบาล</h3><p>รพ.สต. เข้าด้วย ${esc(code)} / ${esc(code)} ได้ทันที (ไม่ต้องเปลี่ยนรหัสผ่าน)</p><button class="btn primary" id="helpReset" type="button">รีเซ็ตรหัสผ่าน</button></div>
     </div>`:`<div class="hint">กรอกรหัสสถานพยาบาลในตาราง “บัญชี รพ.สต.” ด้านล่างก่อน</div>`}
     <div id="helpDone"></div></div>`;
   const done=(user,pw)=>{ const msg=`เข้าระบบสอบเทียบเครื่องมือแพทย์: ชื่อผู้ใช้ ${user} รหัสผ่าน ${pw} (เข้าแล้วระบบจะให้ตั้งรหัสผ่านใหม่)`; $('#helpDone').innerHTML=`<div class="syncnote ok" style="margin-top:6px">เรียบร้อย · แจ้ง ${esc(f.name)} ว่า <b>ชื่อผู้ใช้ ${esc(user)}</b> · <b>รหัสผ่าน ${esc(pw)}</b> <button class="btn sm" id="helpCopy" type="button" style="margin-left:6px">คัดลอกข้อความ</button></div>`; $('#helpCopy').onclick=()=>{ navigator.clipboard&&navigator.clipboard.writeText(msg).then(()=>toast('คัดลอกแล้ว'),()=>toast(msg)); }; renderUsers(); };
@@ -2050,7 +2052,7 @@ function helpShow(q){
     try{ if(store.mode==='fb'){ if(!fbCodes[code]) await fb.db.ref('calib/codes/'+code).set({fk:f.key,gen:'0'}); else await fbResetFac(code); }
       else { const c=await mkCred(code); await saveUsers(us=>{ us[code]={...(us[code]||{role:'fac',facKey:f.key}),...c,mustChange:true,fails:0,lockUntil:null,changed:null}; }); }
       logAct('รีเซ็ตรหัสผ่าน รพ.สต.',code); done(code,code); }catch(err){ toast(fbErrMsg(err)); } finally{ b.disabled=false; b.textContent='รีเซ็ตรหัสผ่าน'; } };
-  $('#helpTmpGo').onclick=async()=>{ const pw=$('#helpTmp').value.trim(); if(pw.length<8) return toast('รหัสผ่านชั่วคราวต้องมีอย่างน้อย 8 ตัวอักษร'); if(pw===code) return toast('ใช้ปุ่มรีเซ็ตด้านซ้ายแทน');
+  if($('#helpTmpGo')) $('#helpTmpGo').onclick=async()=>{ const pw=$('#helpTmp').value.trim(); if(pw.length<8) return toast('รหัสผ่านชั่วคราวต้องมีอย่างน้อย 8 ตัวอักษร'); if(pw===code) return toast('ใช้ปุ่มรีเซ็ตด้านซ้ายแทน');
     const b=$('#helpTmpGo'); b.disabled=true; b.textContent='กำลังตั้ง…';
     try{ if(store.mode==='fb') await fbSetTempPw(code,f.key,pw); else { const c=await mkCred(pw); await saveUsers(us=>{ us[code]={...(us[code]||{role:'fac',facKey:f.key}),role:'fac',facKey:f.key,...c,mustChange:true,fails:0,lockUntil:null}; }); }
       logAct('ตั้งรหัสผ่านชั่วคราว รพ.สต.',code); done(code,pw); }catch(err){ toast(fbErrMsg(err)); } finally{ b.disabled=false; b.textContent='ตั้งรหัสชั่วคราว'; } };
@@ -2069,6 +2071,30 @@ $('#helpGo').onclick=()=>helpShow($('#helpFind').value);
 $('#helpFind').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); helpShow($('#helpFind').value); } });
 $('#helpFind').addEventListener('input',()=>{ const v=$('#helpFind').value.trim(); if(/\[\d{5,9}\]$/.test(v)||/^\d{5}$/.test(v)) helpShow(v); });
 $('#helpOut').addEventListener('click',e=>{ const b=e.target.closest('[data-helppick]'); if(b) helpShow(b.dataset.helppick); });
+
+
+/* ---------- one-time switch to fixed passwords (username = password = facility code) ---------- */
+let fbMigBusy=false, fbMigWaited=false;
+async function fbFixedPwMigrate(){
+  if(fbMigBusy||!sess||!isAdmin()||store.mode!=='fb') return;
+  if(!fbMigWaited){ fbMigWaited=true; setTimeout(fbFixedPwMigrate,4000); return; }
+  if(cfg().fixedPwV1) return;
+  const fac=Object.entries(fbUsers||{}).filter(([,u])=>u&&u.role==='fac');
+  if(!fac.length){ await saveCfg({fixedPwV1:new Date().toISOString(),forceChange:false}); return; }
+  fbMigBusy=true;
+  try{
+    // 1) backup everything first (Drive if connected, and a file download)
+    try{ const o=await bkGather(true); const text=JSON.stringify(o); bkDl('before-fixedpw_'+bkName(),text); if(gasUrl()){ try{ await gasCall({action:'backup',name:'before-fixedpw_'+bkName(),json:JSON.stringify(await bkGather(false))}); }catch(e){} } await bkMark('ไฟล์ในเครื่อง (อัตโนมัติก่อนปรับระบบ)',text.length); }
+    catch(e){ toast('สำรองข้อมูลไม่สำเร็จ จึงยังไม่ปรับบัญชี: '+(e.message||e)); fbMigBusy=false; return; }
+    // 2) reset every facility account so the facility code works as the password again
+    const codes=(await fb.db.ref('calib/codes').once('value')).val()||{}; let n=0;
+    for(const [uid,u] of fac){ const c=codes[u.user]; await fb.db.ref('calib/users/'+uid).remove(); if(c&&c.fk===u.facKey){ await fb.db.ref('calib/codes/'+u.user).set({fk:c.fk,gen:String((+c.gen||0)+1)}); codes[u.user]={fk:c.fk,gen:String((+c.gen||0)+1)}; } n++; }
+    await saveCfg({fixedPwV1:new Date().toISOString(),forceChange:false});
+    logAct('ปรับเป็นรหัสผ่านถาวร (รหัสสถานพยาบาล)',`${n} บัญชี · ข้อมูลทะเบียน/แบบสำรวจไม่ถูกแตะต้อง`);
+    toast(`ปรับระบบแล้ว: รพ.สต. ทุกแห่งเข้าด้วยรหัสสถานพยาบาล/รหัสสถานพยาบาล · สำรองข้อมูลไว้ก่อนแล้ว`);
+  }catch(e){ toast('ปรับบัญชีไม่สำเร็จ: '+fbErrMsg(e)); }
+  finally{ fbMigBusy=false; }
+}
 
 /* ---------- Google Drive (Apps Script) connection settings ---------- */
 async function gasTest(save){
@@ -2139,7 +2165,7 @@ function fbStart(){
     fbListen(R('calib/cert'),v=>{ store.cert.clear(); Object.entries(v||{}).forEach(([k,n])=>{ const d=one(n); if(d) store.cert.set(k,d); }); renderCert(); });
     fbListen(R('calib/survey'),v=>{ store.survey.clear(); for(const [f,ys] of Object.entries(v||{})) for(const [y,n] of Object.entries(ys||{})){ const d=one(n); if(d) store.survey.set(y+'_'+f,d); } renderSurvey(); });
     fbListen(R('calib/capa'),v=>{ store.capa.clear(); Object.values(v||{}).forEach(setCapa); renderLive(); });
-    fbListen(R('calib/users'),v=>{ fbUsers=v||{}; if(!$('#v-users').hidden) renderUsers(); });
+    fbListen(R('calib/users'),v=>{ fbUsers=v||{}; if(!$('#v-users').hidden) renderUsers(); fbFixedPwMigrate(); });
     fbListen(R('calib/log').limitToLast(300),v=>{ fbLog=Object.values(v||{}).map(one).filter(Boolean); if(!$('#v-users').hidden) renderLog(); });
   } else {
     fbListen(R('calib/inv/'+fk),n=>{ store.inv.clear(); const d=one(n); if(d) store.inv.set(fk,d); rebuildSoon(); });
@@ -2158,11 +2184,11 @@ function fbUsersMap(){
 }
 async function fbEnter(user,justLoggedIn){
   const snap=await fb.db.ref('calib/users/'+user.uid).once('value'); let prof=snap.val();
-  if(!prof||!prof.role){ const m=/^(\d{5})-g(\d+)@/.exec(user.email||''); const c=m&&fbCodes[m[1]]; if(c&&String(c.gen)===m[2]){ const np={role:'fac',facKey:c.fk,user:m[1],gen:String(c.gen),mustChange:true,at:Date.now()}; try{ await fb.db.ref('calib/users/'+user.uid).set(np); prof=np; }catch(x){} } }
+  if(!prof||!prof.role){ const m=/^(\d{5})-g(\d+)@/.exec(user.email||''); const c=m&&fbCodes[m[1]]; if(c&&String(c.gen)===m[2]){ const np={role:'fac',facKey:c.fk,user:m[1],gen:String(c.gen),mustChange:false,at:Date.now()}; try{ await fb.db.ref('calib/users/'+user.uid).set(np); prof=np; }catch(x){} } }
   if(!prof||!prof.role){ await fb.auth.signOut().catch(()=>{}); showAuth(fbAdminSet?'authLogin':'authSetup'); if(justLoggedIn) setErr('#liErr','บัญชีนี้ถูกยกเลิกหรือถูกรีเซ็ต กรุณาเข้าใหม่ด้วยรหัสสถานพยาบาล หรือติดต่อกองสาธารณสุข'); return; }
   fbMe={...prof,uid:user.uid};
   let force=true; try{ const c=dec((await fb.db.ref('calib/cfg/main').once('value')).val()); if(c&&c.forceChange===false) force=false; }catch(e){}
-  if(prof.role==='fac'&&prof.mustChange&&force){ pendingUser=prof.user; $('#chHint').textContent='เข้าใช้ครั้งแรกต้องเปลี่ยนรหัสผ่าน เพราะรหัสสถานพยาบาลเป็นข้อมูลที่บุคคลทั่วไปค้นหาได้'; showAuth('authChange'); return; }
+  if(false&&prof.role==='fac'&&prof.mustChange&&force){ pendingUser=prof.user; $('#chHint').textContent='เข้าใช้ครั้งแรกต้องเปลี่ยนรหัสผ่าน เพราะรหัสสถานพยาบาลเป็นข้อมูลที่บุคคลทั่วไปค้นหาได้'; showAuth('authChange'); return; }
   startSession(prof.user,prof.role,prof.facKey||null); fbStart();
   fb.db.ref('calib/users/'+user.uid).update({last:Date.now()}).catch(()=>{});
   if(prof.role==='admin'){ try{ const s=await fb.db.ref('calib/codes').once('value'); if(!s.exists()){ const o={}; Object.entries(SEEDC).forEach(([fk,c])=>o[c]={fk,gen:'0'}); await fb.db.ref('calib/codes').set(o); } }catch(e){ toast(fbErrMsg(e)); } }
@@ -2187,12 +2213,12 @@ async function fbLoginSubmit(name,pw){
     try{ cred=await fb.auth.signInWithEmailAndPassword(email,fbPw(pw)); }
     catch(e){
       if(code&&pw===name&&/user-not-found|invalid-credential|invalid-login|wrong-password/.test(e.code||'')){
-        try{ cred=await fb.auth.createUserWithEmailAndPassword(email,fbPw(pw)); await fb.db.ref('calib/users/'+cred.user.uid).set({role:'fac',facKey:code.fk,user:name,gen:String(code.gen),mustChange:true,at:Date.now()}); }
+        try{ cred=await fb.auth.createUserWithEmailAndPassword(email,fbPw(pw)); await fb.db.ref('calib/users/'+cred.user.uid).set({role:'fac',facKey:code.fk,user:name,gen:String(code.gen),mustChange:false,at:Date.now()}); }
         catch(e2){ if(e2.code==='auth/email-already-in-use') throw {code:'x-changed'}; throw e2; }
       } else if(code&&/user-not-found|invalid-credential|invalid-login|wrong-password/.test(e.code||'')) throw {code:'x-badpw'}; else throw e;
     }
     $('#liPw').value=''; await fbEnter(cred.user,true);
-  }catch(e){ const M={'x-nocode':`ไม่พบรหัสสถานพยาบาล ${name} ในระบบ · กรุณาแจ้งกองสาธารณสุขให้เพิ่มรหัสที่แท็บ “ผู้ใช้และสิทธิ์”`,'x-changed':'บัญชีนี้เคยเข้าใช้ครั้งแรกและตั้งรหัสผ่านใหม่ไว้แล้ว ให้ใช้รหัสผ่านใหม่ที่ตั้งไว้ (ไม่ใช่รหัสสถานพยาบาล) · หากลืม แจ้งกองสาธารณสุขให้กด “รีเซ็ตรหัสผ่าน”','x-badpw':'รหัสผ่านไม่ถูกต้อง · หากลืมรหัสผ่าน แจ้งกองสาธารณสุขให้กด “รีเซ็ตรหัสผ่าน” แล้วเข้าใหม่ด้วยรหัสสถานพยาบาล'}; setErr('#liErr',M[e&&e.code]||fbErrMsg(e)); } finally{ fbBusy=false; }
+  }catch(e){ const M={'x-nocode':`ไม่พบรหัสสถานพยาบาล ${name} ในระบบ · กรุณาแจ้งกองสาธารณสุขให้เพิ่มรหัสที่แท็บ “ผู้ใช้และสิทธิ์”`,'x-changed':'บัญชีนี้ยังใช้รหัสผ่านเดิมที่เคยตั้งไว้ · ระบบใหม่ใช้รหัสสถานพยาบาลเป็นรหัสผ่านเท่านั้น กรุณาแจ้งกองสาธารณสุขให้เข้าระบบ 1 ครั้งเพื่อปรับบัญชีอัตโนมัติ หรือกด “รีเซ็ต” ให้แห่งนี้','x-badpw':'รหัสผ่านไม่ถูกต้อง · รพ.สต. ใช้รหัสสถานพยาบาล 5 หลักเป็นทั้งชื่อผู้ใช้และรหัสผ่าน'}; setErr('#liErr',M[e&&e.code]||fbErrMsg(e)); } finally{ fbBusy=false; }
 }
 async function fbChangeSubmit(){
   const pw=$('#chPw').value, u=fb.auth.currentUser; if(!u) return showAuth('authLogin');
@@ -2243,7 +2269,7 @@ function renderLive(){ renderCapa(); renderOverview(); if(!$('#v-facilities').hi
 let rbT=null; const rebuildSoon=()=>{clearTimeout(rbT); rbT=setTimeout(rebuild,60);};
 
 rebuild(); renderTargets(); dataQuality(); setNotes(); authInit();
-$('#footStamp').textContent='ปรับปรุงระบบ 2 ธ.ค. 2569 · รุ่น 1.4.4';
+$('#footStamp').textContent='ปรับปรุงระบบ 2 ธ.ค. 2569 · รุ่น 1.5';
 
 (async()=>{
   const c=window.claude;
