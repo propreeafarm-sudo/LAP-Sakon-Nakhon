@@ -182,7 +182,9 @@ tr.click{cursor:pointer}
 .minibar i{display:block;height:100%;border-radius:4px}
 .count{font-size:13px;color:var(--muted)}
 
-.pipeline{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.reasons{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}.reasons .rc{border:1px solid var(--line);border-left:4px solid var(--rc);border-radius:12px;padding:10px 12px;background:var(--surface);cursor:pointer;text-align:left;font:inherit;color:inherit}.reasons .rc[aria-pressed=true]{box-shadow:0 0 0 2px var(--rc)}.reasons .rc b{display:block;font-size:26px;line-height:1.2}.reasons .rc span{font-size:13px;color:var(--muted)}
+.pipeline{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+@media (max-width:1200px){.pipeline{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:760px){.pipeline{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .stage{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);cursor:pointer;text-align:left;border-left:5px solid var(--sc,var(--line))}
 .stage[aria-pressed="true"]{box-shadow:0 0 0 2px var(--accent)}
@@ -434,6 +436,12 @@ dialog{border-radius:20px}
         <div class="legend" id="heroLegend"></div>
       </div>
       <div class="kpis" id="kpis"></div>
+    </div>
+
+    <div class="panel">
+      <div class="phead"><div><h2><span class="ico" style="background:var(--t-red);color:var(--crit)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span>เครื่องที่ต้องติดตาม ตามสถานะที่ รพ.สต. แจ้ง</h2><p class="sub">มาจากหน้าทะเบียนเครื่องมือ (สถานะการใช้งาน + แผนจัดการ) · อัปเดตทันทีเมื่อ รพ.สต. แก้ไข</p></div></div>
+      <div class="reasons" id="reasonCards"></div>
+      <div class="tbl-wrap" id="reasonWrap" style="margin-top:12px"><table id="reasonTable"><thead><tr><th>รพ.สต. / เครื่องมือ</th><th>สถานะที่แจ้ง</th><th>แผน / รายละเอียด</th><th>สถานะติดตาม</th></tr></thead><tbody></tbody></table></div>
     </div>
 
     <div class="panel">
@@ -951,6 +959,7 @@ const CAPA=[
   {k:'notified',l:'แจ้ง รพ.สต. / งดใช้',c:'serious',col:'var(--serious)',closed:false},
   {k:'repair',l:'ส่งซ่อม / ปรับตั้ง',c:'warn',col:'var(--warn)',closed:false},
   {k:'recal',l:'สอบเทียบซ้ำ ผ่าน',c:'good',col:'var(--good)',closed:true},
+  {k:'fixed',l:'แก้ไขแล้ว ใช้งานได้',c:'good',col:'var(--good)',closed:true},
   {k:'replaced',l:'จัดหาทดแทนแล้ว',c:'good',col:'var(--good)',closed:true},
   {k:'retired',l:'จำหน่าย / ยุติใช้งาน',c:'neutral',col:'var(--muted)',closed:true},
 ];
@@ -1011,8 +1020,13 @@ function resolveType(typeByName,name){
 function mkItem(fac,t,o){ return {id:o.id,t,f:fac,st:+o.st||0,brand:o.brand||'',model:o.model||'',sn:o.sn||'',cert:o.cert||'',remark:o.remark||'',assetNo:o.assetNo||'',acquired:o.acquired||'',budget:o.budget||'',note:o.note||'',src:o.src||'base',removed:o.removed||null,use:o.use||'',planAct:o.planAct||'',planFrom:o.planFrom||'',buyYear:o.buyYear||'',lastCal:o.lastCal||'',calInt:+o.calInt||12,dueOverride:o.dueOverride||''}; }
 const USE={good:['ใช้งานได้ดี','good'],broken:['ชำรุด','serious'],dispose:['รอจำหน่าย','neutral']};
 const useOf=it=>it.use||(it.st===2?'broken':'good');
+const REASON=[['fixed','แก้ไขแล้ว ใช้งานได้','good'],['repair','ชำรุด · ส่งซ่อม','warn'],['spare','ชำรุด · ใช้เครื่องสำรอง','serious'],['borrow','ชำรุด · ยืมจากหน่วยอื่น','serious'],['buy','ชำรุด · รอจัดซื้อใหม่','info'],['dispose','รอจำหน่าย','neutral'],['other','ชำรุด · อื่น ๆ','serious'],['none','ยังไม่ระบุแผน','crit']];
+function reasonOf(it){ const u=useOf(it), p=it.planAct||'';
+  if(u==='dispose'||p==='แทงจำหน่าย') return 'dispose';
+  if(it.use==='good') return 'fixed';
+  return p==='ส่งซ่อม'?'repair':p==='ใช้เครื่องสำรอง'?'spare':p==='ยืมจากหน่วยอื่น'?'borrow':p==='จัดซื้อใหม่ทดแทน'?'buy':p?'other':'none'; }
 const isCapa=it=>it.st===1||it.st===2||useOf(it)==='broken';
-const isoAddMonths=(iso,m)=>{ const d=new Date(iso+'T00:00:00'); const day=d.getDate(); d.setMonth(d.getMonth()+m); if(d.getDate()!==day) d.setDate(0); return d.toISOString().slice(0,10); };
+const isoAddMonths=(iso,m)=>{ const d=new Date(iso+'T00:00:00'); const day=d.getDate(); d.setMonth(d.getMonth()+m); if(d.getDate()!==day) d.setDate(0); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 const thD=iso=>iso?new Date(iso+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}):'';
 function lastCalOf(it){
   if(it.lastCal) return {iso:it.lastCal,est:false};
@@ -1097,6 +1111,17 @@ function capaSummary(){
   for(const it of S.capaItems){const c=capaOf(it.id); by[c.status]=(by[c.status]||0)+1; if(CAPAK[c.status]?.closed) closed++;}
   return {n:S.capaItems.length,closed,open:S.capaItems.length-closed,by};
 }
+let reasonSel='';
+function renderReasons(){
+  const items=S.capaItems; const cnt={}; REASON.forEach(r=>cnt[r[0]]=0); items.forEach(it=>cnt[reasonOf(it)]++);
+  const COL={good:'var(--good)',warn:'var(--warn)',serious:'var(--serious)',info:'var(--c1)',neutral:'var(--muted)',crit:'var(--crit)'};
+  $('#reasonCards').innerHTML=`<button class="rc" style="--rc:var(--accent,#2563eb)" data-r="" aria-pressed="${!reasonSel}"><b class="num">${fmt(items.length)}</b><span>ทั้งหมดที่ต้องติดตาม</span></button>`+REASON.map(([k,l,c])=>`<button class="rc" style="--rc:${COL[c]}" data-r="${k}" aria-pressed="${reasonSel===k}"><b class="num">${fmt(cnt[k])}</b><span>${l}</span></button>`).join('');
+  $$('#reasonCards .rc').forEach(b=>b.onclick=()=>{ reasonSel=reasonSel===b.dataset.r?'':b.dataset.r; renderReasons(); });
+  const show=(reasonSel?items.filter(it=>reasonOf(it)===reasonSel):items.filter(it=>it.use)).slice(0,300);
+  $('#reasonWrap').hidden=!show.length;
+  $('#reasonTable tbody').innerHTML=show.map(it=>{ const r=REASON.find(x=>x[0]===reasonOf(it)); const c=CAPAK[capaOf(it.id).status]||CAPA[0];
+    return `<tr><td><b>${esc(it.f.name)}</b> <span class="hint">${it.f.amphoe?'อ.'+esc(it.f.amphoe):''}</span><div>${esc(it.t.name)} <span class="mono hint">${esc(it.id)}</span></div></td><td><span class="chip ${r[2]}">${r[1]}</span>${it.st===1?' <span class="chip crit plain">สอบเทียบไม่ผ่าน</span>':''}</td><td>${planText(it)||'<span class="hint">—</span>'}</td><td><span class="chip ${c.c}">${c.l}</span></td></tr>`; }).join('');
+}
 function renderOverview(){
   const s=S, cs=capaSummary();
   const C=2*Math.PI*58, p=s.passRate/100;
@@ -1114,6 +1139,7 @@ function renderOverview(){
     ['k-violet',IC.flask,'เครื่องชันสูตร (POCT) ผ่าน',pct(s.labPass,s.labN,2)+'%',`DTX · Hct · กล้องจุลทรรศน์ ${fmt(s.labN)} เครื่อง`],
     ['k-orange',IC.heart,'เครื่องเสี่ยงสูงไม่ผ่าน',fmt(s.hiFail)+' เครื่อง',`จาก ${fmt(s.hiN)} เครื่อง (AED, O₂, Suction ฯลฯ)`],
   ];
+  renderReasons();
   $('#kpis').innerHTML=k.map(([c,i,l,v,x])=>`<div class="kpi ${c}"><div class="l">${i}${l}</div><div class="v num">${v}</div><div class="s">${x}</div></div>`).join('');
   const capaPct=cs.n?100*cs.closed/cs.n:100;
   const rows=[
@@ -1239,8 +1265,8 @@ function openEdit(id){
   $('#edAsset').value=it?.assetNo||''; $('#edBrand').value=it?.brand||''; $('#edModel').value=it?.model||''; $('#edSn').value=it?.sn||'';
   $('#edAcq').value=it?.acquired||''; $('#edBudget').value=it?.budget||''; $('#edSt').value=it?String(it.st):'3'; $('#edRemark').value=it?.remark||''; $('#edNote').value=it?.note||'';
   $('#edUse').value=it?useOf(it):'good'; $('#edPlan').value=it?.planAct||''; $('#edPlanFrom').value=it?.planFrom||''; $('#edBuyYear').value=it?.buyYear||'';
-  const lc=it?lastCalOf(it):null; $('#edLastCal').value=it?.lastCal||''; $('#edLastCal').placeholder=''; $('#edCalInt').value=String(it?.calInt||12); $('#edDue').value=it?(it.dueOverride||(dueInfo(it).due||'')):''; edDueAuto=!(it&&it.dueOverride);
-  $('#edDueHint').textContent=lc&&lc.est&&!it.lastCal?`ยังไม่ระบุวันที่สอบเทียบล่าสุด · ระบบประมาณจากรอบ ${thD(lc.iso)}`:'ระบบคำนวณจากวันที่ล่าสุด + รอบ แก้วันที่เองได้';
+  const lc=it?lastCalOf(it):null; $('#edLastCal').value=it?.lastCal||(lc?lc.iso:''); $('#edLastCal').placeholder=''; $('#edCalInt').value=String(it?.calInt||12); edDueAuto=!(it&&it.dueOverride); $('#edDue').value=it?.dueOverride||''; edRecalc();
+  $('#edDueHint').textContent=lc&&lc.est&&!it.lastCal?`ดึงวันที่สอบเทียบล่าสุดจากรอบสอบเทียบ ${thD(lc.iso)} · ครั้งต่อไป = วันที่ล่าสุด + รอบ (แก้ได้ แล้วกดบันทึก)`:'ครั้งต่อไป = วันที่สอบเทียบล่าสุด + รอบ (คำนวณอัตโนมัติ แก้วันที่เองได้)';
   $('#edDel').hidden=!it;
   openDlg($('#edlg')); $('#edType').focus();
 }
@@ -1261,7 +1287,17 @@ $('#edForm').addEventListener('submit',async e=>{
   const key=docId(id);
   d.items[key]=stamp({...(d.items[key]||{}),id,type,assetNo:$('#edAsset').value.trim(),brand:$('#edBrand').value.trim(),model:$('#edModel').value.trim(),sn:$('#edSn').value.trim(),acquired:$('#edAcq').value.trim(),budget:$('#edBudget').value.trim(),st:+$('#edSt').value,remark:$('#edRemark').value.trim(),note:$('#edNote').value.trim(),use:$('#edUse').value,planAct:$('#edPlan').value,planFrom:$('#edPlanFrom').value.trim().slice(0,150),buyYear:($('#edBuyYear').value||'').trim(),lastCal:$('#edLastCal').value,calInt:+$('#edCalInt').value||12,dueOverride:(()=>{ const v=$('#edDue').value; if(!v) return ''; const auto=$('#edLastCal').value?isoAddMonths($('#edLastCal').value,+$('#edCalInt').value||12):''; return v===auto?'':v; })()});
   stamp(d); $('#edlg').close();
-  const p=putDoc('inv',fac.key,d); logAct(it?'แก้ไขเครื่องมือ':'เพิ่มเครื่องมือ',id+' · '+type); rebuild(); p.then(()=>toast(it?'บันทึกการแก้ไขแล้ว':'เพิ่มเครื่องมือแล้ว'),()=>{});
+  const p=putDoc('inv',fac.key,d);
+  try{ const nv=d.items[key]; const old=it||{}; const tmp={...nv,st:+nv.st||0};
+    if(isCapa(tmp)&&(nv.use!==(old.use||'')||nv.planAct!==(old.planAct||'')||nv.planFrom!==(old.planFrom||'')||nv.buyYear!==(old.buyYear||''))){
+      const r=reasonOf(tmp); const ST={fixed:'fixed',dispose:'retired',repair:'repair',spare:'notified',borrow:'notified',buy:'notified',other:'notified',none:'open'};
+      const PL={repair:'ส่งซ่อม/ปรับตั้ง แล้วขอสอบเทียบซ้ำ',buy:'ขอจัดซื้อ/จัดหาทดแทน',spare:'งดใช้ ใช้เครื่องสำรองแทน',borrow:'ยืมเครื่องจากหน่วยอื่นชั่วคราว',dispose:'แทงจำหน่าย นำออกจากระบบ',other:'อื่น ๆ'};
+      const note=[nv.planFrom,nv.buyYear?'แผนซื้อใหม่ ปีงบ '+nv.buyYear:''].filter(Boolean).join(' · ');
+      const prev=capaOf(id), now=new Date().toISOString();
+      const nx={status:'open',note:'',...prev,status:ST[r],plan:PL[r]||prev.plan||'',planNote:note||prev.planNote||'',itemId:id,fk:fac.key,by:sess.user+' (ทะเบียน)',at:now,planBy:sess.user,planAt:now};
+      const hist=Array.isArray(prev.history)?prev.history.slice(-11):[]; hist.push({status:nx.status,plan:nx.plan,by:sess.user,at:now}); nx.history=hist;
+      putDoc('capa',docId(id),nx); }
+  }catch(e){ console.warn(e); } logAct(it?'แก้ไขเครื่องมือ':'เพิ่มเครื่องมือ',id+' · '+type); rebuild(); p.then(()=>toast(it?'บันทึกการแก้ไขแล้ว':'เพิ่มเครื่องมือแล้ว'),()=>{});
 });
 $('#edDel').onclick=()=>{ if(editing&&editing.it) openRemove(editing.fac,editing.it); };
 $('#invNewFac').onclick=()=>{ $('#fdName').value=''; $('#fdZone').value=''; openDlg($('#fdlg')); $('#fdName').focus(); };
@@ -1388,14 +1424,14 @@ function renderCapa(){
   $('#pipeline').innerHTML=CAPA.map((c,i)=>`<button class="stage" style="--sc:${c.col}" data-k="${c.k}" aria-pressed="${capaStage===c.k}"><div class="step">${c.closed?'ปิดงาน':'ขั้นที่ '+(i+1)}</div><div class="n num">${cs.by[c.k]||0}</div><div><span class="chip ${c.c} plain" style="padding:0 8px">${c.l}</span></div></button>`).join('');
   $$('#pipeline .stage').forEach(b=>b.onclick=()=>{capaStage=capaStage===b.dataset.k?'':b.dataset.k; renderCapa();});
   const q=$('#capaSearch').value.trim().toLowerCase(), pr=$('#capaPri').value, z=$('#capaZone').value;
-  const rows=S.capaItems.filter(it=>{const c=capaOf(it.id); return (!capaStage||c.status===capaStage)&&(!pr||it.t.risk===pr)&&(!z||ampOf(it.f)===z)&&(!q||(it.f.name+' '+it.id+' '+it.t.name).toLowerCase().includes(q));});
-  $('#capaCount').textContent=`${rows.length} รายการ`;
+  const rows=S.capaItems.filter(it=>{const c=capaOf(it.id); return (capaStage?c.status===capaStage:!CAPAK[c.status]?.closed)&&(!pr||it.t.risk===pr)&&(!z||ampOf(it.f)===z)&&(!q||(it.f.name+' '+it.id+' '+it.t.name).toLowerCase().includes(q));});
+  $('#capaCount').textContent=`${rows.length} รายการ`+(capaStage?'':' (เฉพาะที่ยังไม่ปิดงาน · กดการ์ดปิดงานเพื่อดูที่ปิดแล้ว)');
   const adm=isAdmin(), can=store.mode!=='none'&&canWrite&&!!sess;
   const PLANS=['ส่งซ่อม/ปรับตั้ง แล้วขอสอบเทียบซ้ำ','ขอจัดซื้อ/จัดหาทดแทน','งดใช้ ใช้เครื่องสำรองแทน','ยืมเครื่องจากหน่วยอื่นชั่วคราว','แทงจำหน่าย นำออกจากระบบ','อื่น ๆ'];
   $('#capaTable tbody').innerHTML=rows.map((it,n)=>{const c=capaOf(it.id); const cs=CAPAK[c.status]||CAPA[0];
     const who=c.at?`<div class="who">${esc(c.by||'')}${c.by?' · ':''}${thDate(c.at)}</div>`:'';
     const pwho=c.planAt?`<div class="who">${esc(c.planBy||'')}${c.planBy?' · ':''}${thDate(c.planAt)}</div>`:'';
-    return `<tr><td class="num hint">${n+1}</td><td><b>${esc(it.f.name)}</b> <span class="hint">${it.f.amphoe?'อ.'+esc(it.f.amphoe):''}</span><div>${esc(it.t.name)}</div><div class="mono hint">${esc(it.id)}</div></td><td>${it.st===2?'<span class="chip serious">ชำรุด</span> ':it.st===1?'<span class="chip crit">สอบเทียบไม่ผ่าน</span> ':''}${it.st!==2&&useOf(it)==='broken'?'<span class="chip serious">แจ้งชำรุดจากทะเบียน</span> ':''}${esc(it.remark)||''}${planText(it)?`<div class="plan" style="margin-top:4px">แผน: ${planText(it)}</div>`:''}${!it.remark&&!planText(it)&&it.st!==1&&it.st!==2&&useOf(it)!=='broken'?'—':''}</td><td><span class="tag ${it.t.risk==='สูง'?'p1':it.t.risk==='กลาง'?'p2':''}">${it.t.risk==='สูง'?'เร่งด่วน':it.t.risk==='กลาง'?'ปานกลาง':'ต่ำ'}</span></td>
+    return `<tr><td class="num hint">${n+1}</td><td><b>${esc(it.f.name)}</b> <span class="hint">${it.f.amphoe?'อ.'+esc(it.f.amphoe):''}</span><div>${esc(it.t.name)}</div><div class="mono hint">${esc(it.id)}</div></td><td>${it.st===2?'<span class="chip serious">ชำรุด</span> ':it.st===1?'<span class="chip crit">สอบเทียบไม่ผ่าน</span> ':''}${(()=>{const r=REASON.find(x=>x[0]===reasonOf(it)); return it.use?`<span class="chip ${r[2]}">รพ.สต. แจ้ง: ${r[1]}</span> `:'';})()}${esc(it.remark)||''}${planText(it)?`<div class="plan" style="margin-top:4px">แผน: ${planText(it)}</div>`:''}${!it.remark&&!planText(it)&&it.st!==1&&it.st!==2&&useOf(it)!=='broken'?'—':''}</td><td><span class="tag ${it.t.risk==='สูง'?'p1':it.t.risk==='กลาง'?'p2':''}">${it.t.risk==='สูง'?'เร่งด่วน':it.t.risk==='กลาง'?'ปานกลาง':'ต่ำ'}</span></td>
     <td><div class="stack"><select class="planin capa-plan" data-id="${esc(it.id)}" aria-label="แนวทางแก้ไข ${esc(it.id)}" ${can?'':'disabled'}><option value="">— ยังไม่ระบุ —</option>${PLANS.map(p=>`<option ${c.plan===p?'selected':''}>${p}</option>`).join('')}</select><input class="planin capa-plannote" data-id="${esc(it.id)}" value="${esc(c.planNote||'')}" placeholder="รายละเอียด / กำหนดแล้วเสร็จ" aria-label="รายละเอียดแนวทาง ${esc(it.id)}" ${can?'':'disabled'}>${pwho}</div></td>
     <td><div class="stack">${adm?`<select class="capa-status" data-id="${esc(it.id)}" aria-label="สถานะการแก้ไข ${esc(it.id)}" ${can?'':'disabled'}>${CAPA.map(o=>`<option value="${o.k}" ${o.k===c.status?'selected':''}>${o.l}</option>`).join('')}</select><input class="note-in" data-id="${esc(it.id)}" value="${esc(c.note||'')}" placeholder="บันทึกของกองสาธารณสุข" aria-label="บันทึก ${esc(it.id)}" ${can?'':'disabled'}>`:`<span><span class="chip ${cs.c}">${cs.l}</span></span>${c.note?`<div class="hint">กองสาธารณสุข: ${esc(c.note)}</div>`:''}`}${who}</div></td></tr>`;}).join('')||'<tr><td colspan="6" class="hint">ไม่มีเครื่องที่ต้องแก้ไข</td></tr>';
 }
@@ -2269,7 +2305,7 @@ function renderLive(){ renderCapa(); renderOverview(); if(!$('#v-facilities').hi
 let rbT=null; const rebuildSoon=()=>{clearTimeout(rbT); rbT=setTimeout(rebuild,60);};
 
 rebuild(); renderTargets(); dataQuality(); setNotes(); authInit();
-$('#footStamp').textContent='ปรับปรุงระบบ 2 ธ.ค. 2569 · รุ่น 1.5';
+$('#footStamp').textContent='ปรับปรุงระบบ 15 ธ.ค. 2569 · รุ่น 1.5.1';
 
 (async()=>{
   const c=window.claude;
